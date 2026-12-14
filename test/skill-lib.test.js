@@ -25,7 +25,7 @@ function invoke(config, ...args) {
   });
 }
 
-test("lists the catalog", async () => {
+test("показывает каталог", async () => {
   await withConfig(async (config) => {
     const result = invoke(config, "list");
     assert.equal(result.status, 0, result.stderr);
@@ -34,7 +34,7 @@ test("lists the catalog", async () => {
   });
 });
 
-test("enables, disables, and rediscovers the global core instruction", async () => {
+test("включает, отключает и повторно обнаруживает глобальную основную инструкцию", async () => {
   await withConfig(async (config) => {
     const configPath = path.join(config, "opencode.json");
     await writeFile(configPath, JSON.stringify({ model: "test/model", instructions: ["team.md"] }));
@@ -53,17 +53,17 @@ test("enables, disables, and rediscovers the global core instruction", async () 
     openCodeConfig = JSON.parse(await readFile(configPath, "utf8"));
     assert.deepEqual(openCodeConfig.instructions, ["team.md"]);
     assert.equal((await readFile(corePath, "utf8")).length > 0, true);
-    assert.equal(invoke(config, "core", "status").stdout, "Core instructions disabled.\n");
+    assert.equal(invoke(config, "core", "status").stdout, "Основные инструкции отключены.\n");
 
     const enabled = invoke(config, "core", "enable");
     assert.equal(enabled.status, 0, enabled.stderr);
     openCodeConfig = JSON.parse(await readFile(configPath, "utf8"));
     assert.deepEqual(openCodeConfig.instructions, ["team.md", corePath]);
-    assert.equal(invoke(config, "core", "status").stdout, "Core instructions enabled.\n");
+    assert.equal(invoke(config, "core", "status").stdout, "Основные инструкции включены.\n");
   });
 });
 
-test("installs, updates, and removes a managed skill", async () => {
+test("устанавливает, обновляет и удаляет управляемый скилл", async () => {
   await withConfig(async (config) => {
     const installed = invoke(config, "install", "agent-self-reflection");
     assert.equal(installed.status, 0, installed.stderr);
@@ -75,24 +75,24 @@ test("installs, updates, and removes a managed skill", async () => {
 
     const removed = invoke(config, "remove", "agent-self-reflection");
     assert.equal(removed.status, 0, removed.stderr);
-    assert.equal(invoke(config, "installed").stdout, "No skill-lib skills are installed.\n");
+    assert.equal(invoke(config, "installed").stdout, "Скиллы skill-lib не установлены.\n");
   });
 });
 
-test("does not overwrite an unmanaged skill", async () => {
+test("не перезаписывает скилл, которым библиотека не управляет", async () => {
   await withConfig(async (config) => {
     const destination = path.join(config, "skills", "agent-self-reflection");
     await mkdir(destination, { recursive: true });
-    await writeFile(path.join(destination, "SKILL.md"), "user-owned\n");
+    await writeFile(path.join(destination, "SKILL.md"), "пользовательский файл\n");
 
     const result = invoke(config, "install", "agent-self-reflection");
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /not managed by skill-lib/);
-    assert.equal(await readFile(path.join(destination, "SKILL.md"), "utf8"), "user-owned\n");
+    assert.match(result.stderr, /не управляется skill-lib/);
+    assert.equal(await readFile(path.join(destination, "SKILL.md"), "utf8"), "пользовательский файл\n");
   });
 });
 
-test("installs into an empty directory but protects unmanaged skill files", async () => {
+test("устанавливает скилл в пустой каталог, не затрагивая сторонние файлы", async () => {
   await withConfig(async (config) => {
     const destination = path.join(config, "skills", "agent-self-reflection");
     await mkdir(destination, { recursive: true });
@@ -102,16 +102,16 @@ test("installs into an empty directory but protects unmanaged skill files", asyn
   });
 });
 
-test("protects locally edited managed skills from removal", async () => {
+test("не удаляет локально изменённый управляемый скилл", async () => {
   await withConfig(async (config) => {
     const installed = invoke(config, "install", "agent-self-reflection");
     assert.equal(installed.status, 0, installed.stderr);
     const skillPath = path.join(config, "skills", "agent-self-reflection", "SKILL.md");
-    await writeFile(skillPath, "local edit\n");
+    await writeFile(skillPath, "локальное изменение\n");
 
     const removed = invoke(config, "remove", "agent-self-reflection");
     assert.notEqual(removed.status, 0);
-    assert.match(removed.stderr, /Local changes detected/);
-    assert.equal(await readFile(skillPath, "utf8"), "local edit\n");
+    assert.match(removed.stderr, /обнаружены локальные изменения/);
+    assert.equal(await readFile(skillPath, "utf8"), "локальное изменение\n");
   });
 });

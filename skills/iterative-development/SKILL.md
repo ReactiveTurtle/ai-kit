@@ -1,35 +1,35 @@
 ---
 name: iterative-development
-description: Deliver coding, investigation, and experimentation through small, scoped, verifiable iterations. Use when implementing work, investigating behavior, or controlling task scope.
+description: Выполняет разработку, расследование и эксперименты небольшими, ограниченными по объёму и проверяемыми итерациями. Используй при реализации, исследовании поведения и контроле объёма задачи.
 ---
 
-# Iterative development
+# Итеративная разработка
 
-Work in small steps that each produce one understandable result and increase confidence in the system.
+Работай небольшими шагами: каждый должен давать один понятный результат и повышать уверенность в системе.
 
-## Start from the request
+## Отталкивайся от запроса
 
-1. Use the user's request and decisions already made in the conversation. Do not require a separate planning ceremony or approval of a restatement when the request is clear.
-2. Before asking a question, inspect relevant instructions, documentation, code, tests, and configuration. Resolve factual questions from available sources.
-3. Ask only when an unanswered choice could materially change the result, scope, risk, or verification. Choose a safe default for minor uncertainties and state it.
-4. Briefly describe the approach for substantial work, then proceed. Pause only for a consequential ambiguity, scope expansion, or decision that belongs to the user.
+1. Учитывай запрос пользователя и уже принятые в переписке решения. Если запрос ясен, не требуй отдельного планирования или одобрения его переформулировки.
+2. Прежде чем задавать вопрос, изучи относящиеся к делу инструкции, документацию, код, тесты и конфигурацию. Проверяй фактические вопросы по доступным источникам.
+3. Спрашивай только тогда, когда неразрешённый выбор может существенно изменить результат, объём, риск или способ проверки. Для мелких неопределённостей выбирай безопасный вариант и сообщай о нём.
+4. Кратко опиши подход к существенной работе и приступай. Приостанавливайся только из-за значимой неоднозначности, расширения объёма или решения, которое должен принять пользователь.
 
-## Keep each iteration focused
+## Сохраняй фокус каждой итерации
 
-Each iteration should have one primary topic, expected result, decision, risk, and verification method. Separate discovery, decisions, tests, implementation, and independent verification when they can stand alone.
+У каждой итерации должны быть одна основная тема, ожидаемый результат, решение, риск и способ проверки. Разделяй исследование, решения, тестирование, реализацию и независимую проверку, если эти части могут выполняться отдельно.
 
-Prefer one observable result and one independent patch per iteration. Split the work when it combines multiple behavior changes, independent decisions, components, or verification goals. Do not add adjacent refactors, frameworks, public contract changes, or unrelated fixes without a separate reason and authorization.
+По возможности ограничивай итерацию одним наблюдаемым результатом и одним самостоятельным набором изменений. Разделяй работу, если она объединяет несколько изменений поведения, независимых решений, компонентов или целей проверки. Не добавляй смежный рефакторинг, фреймворки, изменения публичных контрактов или несвязанные исправления без отдельного основания и разрешения.
 
-## Workflow
+## Порядок работы
 
-1. **Define the result.** State what will be true or known after this step and how that will be verified.
-2. **Set boundaries.** Identify what is in scope and what will intentionally remain unchanged.
-3. **Investigate.** Establish current behavior, relevant code and tests, constraints, unknowns, and risks before editing.
-4. **Recheck the topic.** After discoveries and before editing, confirm the work still serves the requested result. If not, explain the scope change and ask before expanding.
-5. **Make the minimum change.** Follow repository conventions and preserve unrelated user changes. Do not commit, push, merge, or alter public contracts unless requested.
-6. **Verify the result.** Run the most relevant permitted checks. Do not claim a check proves behavior it does not exercise.
-7. **Report clearly.** Name changed files and behavior, checks actually run, unverified risks, and intentionally excluded work.
+1. **Определи результат.** Укажи, что станет известно или изменится после этого шага и как это проверить.
+2. **Установи границы.** Определи, что входит в объём работы и что намеренно останется без изменений.
+3. **Исследуй.** До редактирования выясни текущее поведение, относящиеся к делу код и тесты, ограничения, неизвестные и риски.
+4. **Повторно проверь цель.** После исследования и до редактирования убедись, что работа по-прежнему ведёт к запрошенному результату. Если нет, объясни изменение объёма и спроси разрешение на расширение.
+5. **Внеси минимальные изменения.** Следуй соглашениям репозитория и сохраняй несвязанные изменения пользователя. Не создавай коммиты, не отправляй изменения, не выполняй слияние и не меняй публичные контракты без просьбы.
+6. **Проверь результат.** Запусти наиболее подходящие разрешённые проверки. Не утверждай, что проверка подтверждает поведение, которого она не затрагивает.
+7. **Отчитайся ясно.** Назови изменённые файлы и поведение, фактически выполненные проверки, непроверенные риски и намеренно исключённые части работы.
 
-## Human decisions
+## Решения пользователя
 
-The user's clear request authorizes necessary work within its scope; do not add approval gates for routine implementation details. Ask before consequential choices that have no safe default, such as a breaking contract, data migration, security trade-off, or material scope expansion. Continue independent work while awaiting a decision when safe.
+Ясный запрос пользователя разрешает необходимую работу в его границах; не добавляй этапы согласования для обычных деталей реализации. Спрашивай до принятия значимых решений без безопасного варианта по умолчанию, например о нарушении совместимости, миграции данных, компромиссе в безопасности или существенном расширении объёма. Пока ждёшь решения, безопасно продолжай независимую работу.

@@ -1,12 +1,12 @@
-# Skill Lib
+# Библиотека скиллов
 
-Curated, reusable agent skills with a small installer for OpenCode.
+Подборка переиспользуемых скиллов для агента и простой установщик для OpenCode.
 
-The library contains portable `SKILL.md` directories and optional core instructions. The CLI installs selected skills into OpenCode's global skills directory (`~/.config/opencode/skills`), where OpenCode discovers them for all projects. Installing skills also enables the library's core session-scope instruction in global `opencode.json`; disable or re-enable it with `skill-lib core disable` and `skill-lib core enable`. A small discovery note remains in global `AGENTS.md` when the core instruction is disabled.
+Библиотека содержит переносимые каталоги `SKILL.md` и дополнительные основные инструкции. CLI устанавливает выбранные скиллы в глобальный каталог скиллов OpenCode (`~/.config/opencode/skills`), откуда OpenCode загружает их во всех проектах. Установка скиллов также включает основную инструкцию библиотеки для текущей сессии в глобальном `opencode.json`. Отключить или снова включить её можно командами `skill-lib core disable` и `skill-lib core enable`. Когда основная инструкция отключена, в глобальном `AGENTS.md` остаётся короткая подсказка о ней.
 
-## Use from a checkout
+## Использование из локальной копии
 
-Requires Node.js 20 or newer. From this directory:
+Требуется Node.js версии 20 или новее. Выполните из этого каталога:
 
 ```sh
 npm link
@@ -19,25 +19,25 @@ node bin/skill-lib.js core status
 node bin/skill-lib.js core disable
 ```
 
-`npm link` exposes the `skill-lib` command globally from this checkout; after that, use `skill-lib list`, `skill-lib install ...`, and the other commands from any directory.
+`npm link` добавляет команду `skill-lib` из этой локальной копии в глобальный PATH. После этого команды `skill-lib list`, `skill-lib install ...` и остальные можно запускать из любого каталога.
 
-`install --all` installs the full catalog and enables core instructions. `update` with no IDs updates all skills managed by this library; provide IDs to update selected ones.
+Команда `install --all` устанавливает весь каталог и включает основные инструкции. Команда `update` без идентификаторов обновляет все скиллы, которыми управляет библиотека; чтобы обновить выбранные скиллы, укажите их идентификаторы.
 
-## Safety
+## Безопасность
 
-- Existing global skills not installed by this library are never overwritten or removed. An empty placeholder directory can be populated.
-- Before updating or removing a managed skill, the CLI checks for local edits and refuses to overwrite/delete them. `--force` is available only as an explicit override.
-- Installation ownership and content hashes are recorded in `~/.config/opencode/skill-lib/state.json`.
-- Core instructions are stored under `~/.config/opencode/skill-lib/core/` and referenced from the global `opencode.json` `instructions` array. Disabling removes only that reference; the file and discovery pointer remain for re-enabling. The CLI preserves unrelated JSON configuration values and refuses to modify invalid JSON or a non-array `instructions` setting.
-- The CLI installs files locally; it does not execute skill scripts.
+- Существующие глобальные скиллы, установленные не этой библиотекой, не перезаписываются и не удаляются. Пустой каталог-заполнитель можно использовать.
+- Перед обновлением или удалением управляемого скилла CLI проверяет локальные изменения и отказывается перезаписывать или удалять изменённые файлы. Флаг `--force` позволяет явно подтвердить такое действие.
+- Сведения о владельце установки и контрольные суммы содержимого хранятся в `~/.config/opencode/skill-lib/state.json`.
+- Основные инструкции хранятся в `~/.config/opencode/skill-lib/core/` и подключаются через массив `instructions` глобального `opencode.json`. Отключение удаляет только ссылку на инструкцию; сам файл и указатель для её повторного обнаружения сохраняются. CLI оставляет остальные параметры JSON-конфигурации без изменений и отказывается редактировать некорректный JSON или значение `instructions`, которое не является массивом.
+- CLI устанавливает файлы локально и не запускает скрипты скиллов.
 
-For isolated testing or a nonstandard OpenCode config directory, set `SKILL_LIB_OPENCODE_CONFIG` to the desired OpenCode config directory.
+Для изолированных тестов или нестандартного каталога конфигурации OpenCode задайте `SKILL_LIB_OPENCODE_CONFIG` и укажите нужный каталог.
 
-## Catalog
+## Каталог
 
-The catalog and versions are in `catalog.json`. Each entry points to a directory under `skills/` containing `SKILL.md` and optional supporting files. Core instructions live in `core/` and are applied globally through OpenCode's global `AGENTS.md`. Skill names and IDs follow the OpenCode skill format. Project-specific skills can stay in their project and link to a global skill for shared guidance.
+Каталог скиллов и их версии указаны в `catalog.json`. Каждая запись ссылается на каталог в `skills/` с файлом `SKILL.md` и, при необходимости, вспомогательными файлами. Основные инструкции находятся в `core/` и подключаются глобально через `AGENTS.md` OpenCode. Имена и идентификаторы скиллов соответствуют формату OpenCode. Скиллы, предназначенные для конкретного проекта, могут оставаться в его каталоге и ссылаться на глобальный скилл с общими рекомендациями.
 
-Run the CLI checks with:
+Запустите проверки CLI командой:
 
 ```sh
 npm test

@@ -1,30 +1,30 @@
 ---
 name: agent-self-reflection
-description: Investigate an agent error using evidence, identify its root cause, and propose a verifiable prevention. Use when the user explicitly asks why an agent failed, requests an investigation, or asks for self-reflection.
+description: Исследует ошибку агента по фактам, выявляет первопричину и предлагает проверяемую меру профилактики. Используй, если пользователь прямо спрашивает, почему агент ошибся, просит провести расследование или самоанализ.
 ---
 
-# Agent self-reflection
+# Самоанализ агента
 
-## When to use
+## Когда использовать
 
-Use this skill when the user explicitly asks why an agent made an error, requests an investigation, or asks for self-reflection. If the user only reports an error without asking for analysis, ask whether they want a root-cause investigation before starting one. If they decline, perform only the requested correction.
+Используй этот скилл, когда пользователь прямо спрашивает, почему агент ошибся, просит провести расследование или самоанализ. Если пользователь только сообщает об ошибке, не запрашивая анализ, сначала спроси, хочет ли он выяснить первопричину. Если он откажется, выполни только запрошенное исправление.
 
-## Process
+## Порядок работы
 
-1. Reconstruct the specific incident from the conversation, tool calls and results, relevant files, and available checks. Do not replace investigation with a guess or a paraphrase.
-2. Check the instructions and constraints that applied: higher-priority instructions, applicable `AGENTS.md` files, relevant skills, and decisions in the conversation. Determine whether a rule was missed, misread, conflicting, absent, or not followed, and whether execution or verification failed.
-3. Describe the concrete action or omission that led to the observed result. Separate confirmed causes from hypotheses and state what evidence supports each conclusion.
-4. Classify the cause. Categories can include failure to follow an existing rule, conflicting instructions, an unavailable or unused skill, an instruction gap or ambiguity, and an execution or verification failure. More than one may apply.
-5. Propose a prevention that matches the confirmed cause: correct the current action, clarify an existing instruction, or propose a lasting instruction change. Do not broaden the correction without evidence.
-6. Do not claim behavior will change permanently unless the relevant instruction has actually been updated. If the user requests a lasting change, use `agent-self-improvement`.
+1. Восстанови конкретный инцидент по переписке, вызовам инструментов и их результатам, относящимся к делу файлам и доступным проверкам. Не подменяй расследование догадкой или пересказом.
+2. Проверь действовавшие инструкции и ограничения: инструкции более высокого приоритета, применимые файлы `AGENTS.md`, подходящие скиллы и решения из переписки. Определи, было ли правило пропущено, неверно понято, противоречиво, отсутствовало или не соблюдалось; выясни, были ли ошибки выполнения или проверки.
+3. Опиши конкретное действие или упущение, приведшее к результату. Отдели подтверждённые причины от гипотез и укажи доказательства для каждого вывода.
+4. Классифицируй причину. Возможные категории: несоблюдение существующего правила, конфликт инструкций, недоступный или неиспользованный скилл, пробел или неоднозначность в инструкциях, ошибка выполнения или проверки. Причин может быть несколько.
+5. Предложи профилактику, соответствующую подтверждённой причине: исправь текущее действие, уточни существующую инструкцию или предложи постоянное изменение инструкций. Не расширяй исправление без доказательств.
+6. Не утверждай, что поведение изменится навсегда, пока соответствующая инструкция действительно не обновлена. Если пользователь просит о постоянном изменении, используй `agent-self-improvement`.
 
-## Response
+## Ответ
 
-Briefly report:
+Кратко сообщи:
 
-- **Confirmed cause** and supporting evidence.
-- **Hypotheses or unknowns**, with a way to verify them.
-- **Cause category**.
-- **Prevention** and whether it requires an instruction change.
+- **Подтверждённая причина** и подтверждающие её факты.
+- **Гипотезы или неизвестные** и способ их проверить.
+- **Категория причины**.
+- **Профилактика** и необходимость менять инструкции.
 
-If the available evidence is insufficient, say so plainly. Do not invent a cause.
+Если доказательств недостаточно, скажи об этом прямо. Не выдумывай причину.

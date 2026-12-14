@@ -2,7 +2,7 @@
   "name": "skill-lib",
   "version": "0.1.0",
   "private": true,
-  "description": "Curated, installable OpenCode skills",
+  "description": "Подборка устанавливаемых скиллов для OpenCode",
   "type": "module",
   "bin": {
     "skill-lib": "./bin/skill-lib.js"

@@ -1,23 +1,23 @@
 ---
 name: code-review-workflow
-description: Investigate code review feedback as focused items, distinguish verified facts from assumptions, and make only agreed minimal changes. Use when discussing or addressing review comments on a change.
+description: Разбирает замечания код-ревью по отдельности, отделяет подтверждённые факты от предположений и вносит только согласованные минимальные изменения. Используй при обсуждении или исправлении замечаний к изменению.
 ---
 
-# Code review workflow
+# Работа с замечаниями код-ревью
 
-Treat each review comment or tightly related concern as a focused review item. The goal is to understand the concern, preserve scope, choose a solution deliberately, and verify the resulting change.
+Рассматривай каждый комментарий ревью или группу тесно связанных замечаний как отдельный пункт. Цель — понять суть замечания, сохранить границы задачи, осознанно выбрать решение и проверить результат.
 
-## Review one item at a time
+## Разбирай по одному пункту
 
-1. Identify the source comment, affected code, expected behavior, and relevant discussion. If the change request is ambiguous, establish its meaning before editing.
-2. Inspect current code, tests, documentation, and the latest diff. Separate verified facts, conclusions, and unknowns.
-3. Decide whether the comment is still applicable and whether it can be resolved independently of adjacent concerns. Keep unrelated discoveries separate.
-4. If multiple solutions have meaningful trade-offs, present up to three options with risks and verification. Do not choose for the user unless their request already selects one.
-5. Make only the agreed, minimal change. Do not expand into adjacent refactoring, publish a review response, approve or resolve a thread, commit, or push unless explicitly requested.
-6. Run targeted permitted checks and report what changed, what was verified, and what remains unchecked.
+1. Определи исходный комментарий, затронутый код, ожидаемое поведение и относящееся к делу обсуждение. Если запрос на изменение неоднозначен, выясни его смысл до редактирования.
+2. Изучи текущий код, тесты, документацию и последние изменения. Раздели проверенные факты, выводы и неизвестные.
+3. Определи, остаётся ли замечание актуальным и можно ли исправить его независимо от соседних вопросов. Не смешивай несвязанные находки.
+4. Если у нескольких решений есть значимые компромиссы, предложи до трёх вариантов с рисками и способом проверки. Не выбирай за пользователя, если его запрос уже не определяет выбор.
+5. Внеси только согласованное минимальное изменение. Не расширяй работу смежным рефакторингом, не публикуй ответ на ревью, не принимай и не закрывай обсуждение, не создавай коммит и не отправляй изменения без прямой просьбы.
+6. Запусти разрешённые целевые проверки и сообщи, что изменено, что проверено и что осталось непроверенным.
 
-## Continue or split
+## Продолжить или разделить
 
-Keep the item focused on one concern, decision, patch, and primary verification. Split it when the discussion reveals an independent behavior, risk, contract, or patch. A useful test is: can the original comment be resolved without solving the new issue? If yes, keep the new issue separate.
+Сохраняй фокус пункта на одном замечании, решении, изменении и основной проверке. Раздели работу, если обсуждение выявило самостоятельное поведение, риск, контракт или изменение. Полезный критерий: можно ли закрыть исходное замечание, не решая новый вопрос? Если да, рассматривай новый вопрос отдельно.
 
-Do not claim a review thread is resolved or a remote change is published unless that action actually occurred.
+Не утверждай, что обсуждение ревью закрыто или удалённое изменение опубликовано, если этого не произошло.

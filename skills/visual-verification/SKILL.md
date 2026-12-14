@@ -1,28 +1,28 @@
 ---
 name: visual-verification
-description: Verify UI or rendered output from actual screenshots, preserve the intended viewport, and report visual findings only when supported by evidence. Use for visual QA, layout changes, rendered scenes, or screenshot-based comparisons.
+description: Проверяет интерфейс или отрисованный результат по реальным снимкам экрана, сохраняет целевой размер области просмотра и сообщает только подтверждённые наблюдения. Используй для визуальной проверки, изменений макета, отрисованных сцен и сравнения снимков экрана.
 ---
 
-# Visual verification
+# Визуальная проверка
 
-Verify what the application actually renders. Source inspection, compilation, and a process that stays alive do not prove that the visual result is correct.
+Проверяй то, что приложение действительно отображает. Изучение исходников, успешная сборка и работающий процесс не доказывают, что визуальный результат корректен.
 
-## Before capture
+## Перед снимком
 
-1. Identify the exact route, screen, scene, component, or state affected. Inspect its implementation and existing capture or preview path.
-2. Use an explicitly permitted, already available runtime and target environment. Do not start services, change data, authenticate against a remote system, or run a side-effecting scenario without the required authorization.
-3. Preserve the user's intended viewport, display mode, and visual reference. Do not change the viewport to hide a layout problem. Use the actual target display mode when typography, responsive behavior, or overlays depend on it.
-4. Make inputs deterministic where practical. Do not change normal application behavior solely to make a capture easier.
-5. Capture the actual rendered application output. Keep screenshots in a temporary or build-output location unless the user asks to add them to source control. Avoid overwriting user files.
+1. Определи точный маршрут, экран, сцену, компонент или состояние, которого касается изменение. Изучи его реализацию и существующие способы сделать снимок или открыть предварительный просмотр.
+2. Используй только явно разрешённую, уже доступную среду выполнения и целевое окружение. Не запускай службы, не меняй данные, не входи в удалённые системы и не выполняй сценарии с побочными эффектами без необходимого разрешения.
+3. Сохраняй целевой размер области просмотра, режим отображения и визуальный пример, заданные пользователем. Не меняй размер окна, чтобы скрыть проблему макета. Используй реальный целевой режим, если от него зависят типографика, адаптивное поведение или наложения.
+4. По возможности делай входные данные детерминированными. Не меняй обычное поведение приложения только ради упрощения снимка.
+5. Снимай фактический результат работы приложения. Храни изображения во временном каталоге или каталоге сборки, если пользователь не попросил добавить их в систему контроля версий. Не перезаписывай пользовательские файлы.
 
-## Inspect and iterate
+## Изучай и дорабатывай
 
-1. Open and inspect the captured image. Check the requested behavior and relevant framing, alignment, spacing, clipping, contrast, hierarchy, overlays, and edge states.
-2. For text or dense controls, inspect at native-pixel detail and verify long values, boundary lines, and panel bounds—not only an enlarged overview.
-3. Compare against supplied references and explicit acceptance criteria. Do not invent visual requirements that are not established by the request or existing design.
-4. If a capture cannot be made or read, state exactly what remains unverified. A preview or isolated component does not prove the full application scene.
-5. Fix supported visual defects and recapture. Do not treat generated images or mockups as evidence of actual runtime behavior.
+1. Открой и изучи полученный снимок. Проверь запрошенное поведение, кадрирование, выравнивание, отступы, обрезку, контраст, иерархию, наложения и граничные состояния.
+2. Текст и плотные панели управления изучай в исходном масштабе пикселей: проверяй длинные значения, линии границ и размеры панелей, а не только увеличенный общий вид.
+3. Сравни результат с предоставленными примерами и явными критериями приёмки. Не придумывай визуальные требования, которых нет в запросе или существующем дизайне.
+4. Если снимок нельзя сделать или прочитать, точно укажи, что осталось непроверенным. Предварительный просмотр или изолированный компонент не подтверждают корректность всего экрана приложения.
+5. Исправляй только подтверждённые визуальные дефекты и снимай результат повторно. Не считай сгенерированные изображения или макеты доказательством работы приложения в реальном окружении.
 
-## Report
+## Отчёт
 
-State the target and runtime, capture mode or viewport, the visual evidence inspected, findings, and any unverified dimensions or scenarios. Do not claim a visual check passed if the actual rendered result was not inspected.
+Укажи цель и среду выполнения, режим снимка или размер области просмотра, изученные визуальные доказательства, результаты и непроверенные размеры или сценарии. Не утверждай, что визуальная проверка пройдена, если реальный результат приложения не изучался.

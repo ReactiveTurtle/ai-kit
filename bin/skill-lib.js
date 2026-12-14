@@ -20,7 +20,7 @@ const catalogPath = path.join(packageRoot, "catalog.json");
 const coreInstructionPath = path.join(packageRoot, "core", "session-scope.md");
 const installedCoreInstructionPath = path.join("skill-lib", "core", "session-scope.md");
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const coreDiscovery = "<!-- skill-lib:core-discovery -->\n<!-- skill-lib core instructions: `skill-lib core enable` restores the default session-scope rule; `skill-lib core status` shows whether it is enabled. -->";
+const coreDiscovery = "<!-- skill-lib:core-discovery -->\n<!-- Основные инструкции skill-lib: команда `skill-lib core enable` включает правила текущей сессии, а `skill-lib core status` показывает их состояние. -->";
 
 function configRoot() {
   return process.env.SKILL_LIB_OPENCODE_CONFIG
@@ -37,9 +37,9 @@ function statePath() {
 }
 
 function printHelp() {
-  console.log(`skill-lib — install curated skills for OpenCode
+  console.log(`skill-lib — установка подборки скиллов для OpenCode
 
-Usage:
+Использование:
   skill-lib list
   skill-lib installed
   skill-lib install <id...> | --all
@@ -47,24 +47,24 @@ Usage:
   skill-lib remove <id...>
   skill-lib core <enable|disable|status>
 
-Install and update only manage skills recorded by skill-lib. Existing
-unmanaged skills and locally edited managed skills are protected.
+Установка и обновление затрагивают только скиллы, зарегистрированные в skill-lib.
+Существующие сторонние скиллы и локально изменённые управляемые скиллы защищены.
 `);
 }
 
 async function loadCatalog() {
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
   if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.skills)) {
-    throw new Error("Unsupported or invalid catalog.json.");
+    throw new Error("Формат catalog.json не поддерживается или файл некорректен.");
   }
 
   const ids = new Set();
   for (const entry of catalog.skills) {
     if (!idPattern.test(entry.id) || ids.has(entry.id)) {
-      throw new Error(`Invalid or duplicate skill ID in catalog: ${entry.id}`);
+      throw new Error(`В каталоге указан некорректный или повторяющийся идентификатор скилла: ${entry.id}`);
     }
     if (typeof entry.version !== "string" || typeof entry.path !== "string") {
-      throw new Error(`Skill ${entry.id} is missing its version or path.`);
+      throw new Error(`В записи скилла ${entry.id} не указана версия или путь.`);
     }
     ids.add(entry.id);
   }
@@ -75,7 +75,7 @@ async function loadState() {
   try {
     const state = JSON.parse(await readFile(statePath(), "utf8"));
     if (state.schemaVersion !== 1 || typeof state.installed !== "object" || state.installed === null) {
-      throw new Error("Invalid skill-lib state file; refusing to replace it.");
+      throw new Error("Файл состояния skill-lib некорректен; замена отменена.");
     }
     return state;
   } catch (error) {
@@ -103,18 +103,18 @@ function globalConfigPath() {
 async function updateGlobalConfig(enabled) {
   const configPath = globalConfigPath();
   if (!await exists(configPath) && await exists(path.join(configRoot(), "opencode.jsonc"))) {
-    throw new Error("Found global opencode.jsonc; skill-lib currently manages only a valid JSON opencode.json and will not create a competing config file.");
+    throw new Error("Найден глобальный opencode.jsonc. Сейчас skill-lib управляет только корректным JSON-файлом opencode.json и не будет создавать конкурирующий файл конфигурации.");
   }
   let config = {};
   try {
     config = JSON.parse(await readFile(configPath, "utf8"));
   } catch (error) {
     if (error.code !== "ENOENT") {
-      throw new Error(`Cannot safely update ${configPath}; expected valid JSON without comments.`);
+      throw new Error(`Нельзя безопасно обновить ${configPath}: ожидается корректный JSON без комментариев.`);
     }
   }
   if (config.instructions !== undefined && !Array.isArray(config.instructions)) {
-    throw new Error(`Cannot safely update ${configPath}; "instructions" must be an array.`);
+    throw new Error(`Нельзя безопасно обновить ${configPath}: значение "instructions" должно быть массивом.`);
   }
   const instructionPath = path.join(configRoot(), installedCoreInstructionPath).replaceAll(path.sep, "/");
   const instructions = Array.isArray(config.instructions) ? config.instructions : [];
@@ -150,11 +150,11 @@ async function setCoreInstruction(enabled) {
   }
   await updateGlobalConfig(enabled);
   await ensureCoreDiscovery();
-  console.log(`Core instructions ${enabled ? "enabled" : "disabled"}.`);
+  console.log(`Основные инструкции ${enabled ? "включены" : "отключены"}.`);
 }
 
 async function showCoreStatus() {
-  console.log(await isCoreEnabled() ? "Core instructions enabled." : "Core instructions disabled.");
+  console.log(await isCoreEnabled() ? "Основные инструкции включены." : "Основные инструкции отключены.");
 }
 
 async function isCoreEnabled() {
@@ -181,7 +181,7 @@ async function listFiles(directory, relative = "") {
     const childRelative = path.join(relative, entry.name);
     const childPath = path.join(directory, entry.name);
     if (entry.isSymbolicLink()) {
-      throw new Error(`Symbolic links are not supported in skills: ${childRelative}`);
+      throw new Error(`Символические ссылки в скиллах не поддерживаются: ${childRelative}`);
     }
     if (entry.isDirectory()) {
       files.push(...await listFiles(childPath, childRelative));
@@ -208,7 +208,7 @@ function sourcePath(entry) {
   const resolved = path.resolve(packageRoot, entry.path);
   const relative = path.relative(packageRoot, resolved);
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
-    throw new Error(`Skill path escapes the library: ${entry.id}`);
+    throw new Error(`Путь скилла выходит за пределы библиотеки: ${entry.id}`);
   }
   return resolved;
 }
@@ -266,10 +266,10 @@ async function replaceDirectory(source, destination) {
 function selectEntries(catalog, ids, allowAll = false) {
   const entries = new Map(catalog.skills.map((entry) => [entry.id, entry]));
   if (ids.length === 1 && ids[0] === "--all" && allowAll) return catalog.skills;
-  if (ids.length === 0) throw new Error("Specify at least one skill ID.");
+  if (ids.length === 0) throw new Error("Укажите идентификатор хотя бы одного скилла.");
   return ids.map((id) => {
     const entry = entries.get(id);
-    if (!entry) throw new Error(`Unknown skill: ${id}. Run 'skill-lib list' to see available skills.`);
+    if (!entry) throw new Error(`Неизвестный скилл: ${id}. Список скиллов можно посмотреть командой 'skill-lib list'.`);
     return entry;
   });
 }
@@ -278,7 +278,7 @@ async function showCatalog(catalog) {
   const state = await loadState();
   for (const entry of catalog.skills) {
     const installed = state.installed[entry.id];
-    const status = installed ? `installed ${installed.version}` : "not installed";
+    const status = installed ? `установлен ${installed.version}` : "не установлен";
     console.log(`${entry.id}\t${entry.version}\t${status}\t${entry.description}`);
   }
 }
@@ -286,7 +286,7 @@ async function showCatalog(catalog) {
 async function showInstalled(state) {
   const entries = Object.entries(state.installed);
   if (entries.length === 0) {
-    console.log("No skill-lib skills are installed.");
+    console.log("Скиллы skill-lib не установлены.");
     return;
   }
   for (const [id, record] of entries.sort(([left], [right]) => left.localeCompare(right))) {
@@ -302,28 +302,28 @@ async function installEntry(entry, state, force) {
   const targetExists = await exists(destination);
 
   if (targetExists && !previous && !await isEmptyDirectory(destination)) {
-    throw new Error(`Skill already exists and is not managed by skill-lib: ${destination}`);
+    throw new Error(`Скилл уже существует и не управляется skill-lib: ${destination}`);
   }
   if (previous && !targetExists) {
-    throw new Error(`Managed skill is missing from disk: ${destination}. Remove its state entry manually only if intentional.`);
+    throw new Error(`Управляемый скилл отсутствует на диске: ${destination}. Удаляй запись о нём из файла состояния вручную, только если это сделано намеренно.`);
   }
 
   if (previous) {
     const currentHash = await directoryHash(destination);
     if (currentHash !== previous.sha256 && !force) {
-      throw new Error(`Local changes detected in ${entry.id}; refusing to overwrite. Review the files or rerun with --force.`);
+      throw new Error(`В скилле ${entry.id} обнаружены локальные изменения; перезапись отменена. Проверь файлы или повтори команду с флагом --force.`);
     }
     const sourceHash = await directoryHash(source);
     if (currentHash === sourceHash) {
       state.installed[entry.id] = { version: entry.version, sha256: sourceHash };
       await saveState(state);
-      console.log(`${entry.id} is already up to date.`);
+      console.log(`Скилл ${entry.id} уже актуален.`);
       return;
     }
     await replaceDirectory(source, destination);
     state.installed[entry.id] = { version: entry.version, sha256: sourceHash };
     await saveState(state);
-    console.log(`Updated ${entry.id} to ${entry.version}.`);
+    console.log(`Скилл ${entry.id} обновлён до версии ${entry.version}.`);
     return;
   }
 
@@ -332,22 +332,22 @@ async function installEntry(entry, state, force) {
   await replaceDirectory(source, destination);
   state.installed[entry.id] = { version: entry.version, sha256: sourceHash };
   await saveState(state);
-  console.log(`Installed ${entry.id} ${entry.version}.`);
+  console.log(`Установлен скилл ${entry.id}, версия ${entry.version}.`);
 }
 
 async function removeEntry(entry, state, force) {
   const previous = state.installed[entry.id];
-  if (!previous) throw new Error(`${entry.id} is not managed by skill-lib.`);
+  if (!previous) throw new Error(`Скилл ${entry.id} не управляется skill-lib.`);
   const destination = path.join(skillsRoot(), entry.id);
   await assertSkillDirectory(destination, entry.id);
   const currentHash = await directoryHash(destination);
   if (currentHash !== previous.sha256 && !force) {
-    throw new Error(`Local changes detected in ${entry.id}; refusing to delete. Review the files or rerun with --force.`);
+    throw new Error(`В скилле ${entry.id} обнаружены локальные изменения; удаление отменено. Проверь файлы или повтори команду с флагом --force.`);
   }
   await rm(destination, { recursive: true });
   delete state.installed[entry.id];
   await saveState(state);
-  console.log(`Removed ${entry.id}.`);
+  console.log(`Скилл ${entry.id} удалён.`);
 }
 
 async function run(args) {
@@ -366,7 +366,7 @@ async function run(args) {
   const positional = rest.filter((value) => value !== "--force");
   if (command === "core") {
     if (positional.length !== 1 || !["enable", "disable", "status"].includes(positional[0])) {
-      throw new Error("Usage: skill-lib core <enable|disable|status>.");
+      throw new Error("Использование: skill-lib core <enable|disable|status>.");
     }
     if (positional[0] === "status") return showCoreStatus();
     return setCoreInstruction(positional[0] === "enable");
@@ -384,11 +384,11 @@ async function run(args) {
       try {
         await installEntry(entry, state, force);
       } catch (error) {
-        console.error(`Failed to install ${entry.id}: ${error.message}`);
+        console.error(`Не удалось установить скилл ${entry.id}: ${error.message}`);
         errors.push(entry.id);
       }
     }
-    if (errors.length > 0) throw new Error(`Could not install: ${errors.join(", ")}.`);
+    if (errors.length > 0) throw new Error(`Не удалось установить скиллы: ${errors.join(", ")}.`);
     await setCoreInstruction(true);
     return;
   }
@@ -400,14 +400,14 @@ async function run(args) {
     const errors = [];
     for (const entry of selected) {
       try {
-        if (!state.installed[entry.id]) throw new Error(`${entry.id} is not installed; use 'install' first.`);
+        if (!state.installed[entry.id]) throw new Error(`Скилл ${entry.id} не установлен; сначала выполни команду 'install'.`);
         await installEntry(entry, state, force);
       } catch (error) {
-        console.error(`Failed to update ${entry.id}: ${error.message}`);
+        console.error(`Не удалось обновить скилл ${entry.id}: ${error.message}`);
         errors.push(entry.id);
       }
     }
-    if (errors.length > 0) throw new Error(`Could not update: ${errors.join(", ")}.`);
+    if (errors.length > 0) throw new Error(`Не удалось обновить скиллы: ${errors.join(", ")}.`);
     if (await isCoreEnabled()) await setCoreInstruction(true);
     return;
   }
@@ -418,17 +418,17 @@ async function run(args) {
       try {
         await removeEntry(entry, state, force);
       } catch (error) {
-        console.error(`Failed to remove ${entry.id}: ${error.message}`);
+        console.error(`Не удалось удалить скилл ${entry.id}: ${error.message}`);
         errors.push(entry.id);
       }
     }
-    if (errors.length > 0) throw new Error(`Could not remove: ${errors.join(", ")}.`);
+    if (errors.length > 0) throw new Error(`Не удалось удалить скиллы: ${errors.join(", ")}.`);
     return;
   }
-  throw new Error(`Unknown command: ${command}. Run 'skill-lib help'.`);
+  throw new Error(`Неизвестная команда: ${command}. Справку можно посмотреть командой 'skill-lib help'.`);
 }
 
 run(process.argv.slice(2)).catch((error) => {
-  console.error(`skill-lib: ${error.message}`);
+  console.error(`Ошибка skill-lib: ${error.message}`);
   process.exitCode = 1;
 });

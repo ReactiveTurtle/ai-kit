@@ -1,27 +1,27 @@
 ---
 name: agent-self-improvement
-description: Turn an explicitly requested permanent agent-behavior rule into a minimal, well-placed instruction without conflicts or duplicates. Use when the user asks to make a behavior rule apply in future work.
+description: Преобразует явно запрошенное постоянное правило поведения агента в минимальную инструкцию, размещённую в подходящем месте и не конфликтующую с существующими правилами. Используй, когда пользователь просит применять правило в будущей работе.
 ---
 
-# Improving agent instructions
+# Улучшение инструкций агента
 
-## When to use
+## Когда использовать
 
-Use this skill when the user explicitly asks to establish or preserve a behavior rule for future work. Do not turn a one-time request or preference into a permanent rule. When a lasting correction follows an investigated agent error, first use `agent-self-reflection`.
+Используй этот скилл, когда пользователь прямо просит установить или сохранить правило поведения для будущей работы. Не превращай разовую просьбу или предпочтение в постоянное правило. Если постоянное исправление следует из расследования ошибки агента, сначала используй `agent-self-reflection`.
 
-This skill is for agent-behavior rules, not durable product or code knowledge; use `knowledge-extraction` for the latter.
+Этот скилл предназначен для правил поведения агента, а не для долговременных знаний о продукте или коде; для последних используй `knowledge-extraction`.
 
-If the user only reports an error and does not ask for its cause, do not begin a root-cause investigation or create a permanent rule without asking. A clear request to investigate the error is consent to use `agent-self-reflection`.
+Если пользователь только сообщает об ошибке и не просит выяснить её причину, не начинай расследование первопричины и не создавай постоянное правило без уточнения. Прямая просьба расследовать ошибку означает согласие использовать `agent-self-reflection`.
 
-## Process
+## Порядок работы
 
-1. Determine the intended scope: all work, one project, a subdirectory, or a recurring workflow. Choose the narrowest canonical instruction file or skill that covers it.
-2. Read the applicable higher-priority instructions, project instructions, related skills, and relevant conversation decisions. Check for conflicts and duplicates.
-3. Preserve the user's confirmed meaning and scope. Do not record hypotheses, temporary directions, or unapproved suggestions as permanent rules.
-4. If the scope or meaning is materially ambiguous, ask before editing. Never add a rule that conflicts with higher-priority instructions or tool constraints.
-5. Make the smallest appropriate change. Put workflow details in a skill and, where needed, add only a short trigger and link in the applicable `AGENTS.md`.
-6. Review the change for conflicts, duplicates, and broken references. Run checks appropriate to the repository and permitted by its instructions.
+1. Определи область действия: вся работа, один проект, подкаталог или повторяющийся процесс. Выбери наиболее узкий основной файл инструкций или скилл, который её охватывает.
+2. Прочитай применимые инструкции более высокого приоритета, инструкции проекта, связанные скиллы и важные решения из переписки. Проверь наличие конфликтов и дубликатов.
+3. Сохрани подтверждённый смысл и область действия правила. Не записывай гипотезы, временные указания или неутверждённые предложения как постоянные правила.
+4. Если область действия или смысл существенно неоднозначны, уточни их до редактирования. Не добавляй правила, конфликтующие с инструкциями более высокого приоритета или ограничениями инструментов.
+5. Внеси минимально достаточное изменение. Подробности процесса размещай в скилле; при необходимости добавляй в соответствующий `AGENTS.md` только краткий триггер и ссылку.
+6. Проверь изменение на конфликты, дубликаты и неработающие ссылки. Выполни проверки, уместные для репозитория и разрешённые его инструкциями.
 
-## Report
+## Отчёт
 
-State where the rule was added, its scope, and how the change was checked. Do not claim the running agent has loaded an updated skill if a reload or restart is needed.
+Укажи, где добавлено правило, какова его область действия и как проверено изменение. Не утверждай, что работающий агент загрузил обновлённый скилл, если для этого нужен перезапуск или повторная загрузка.

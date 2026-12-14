@@ -1,32 +1,32 @@
 ---
 name: knowledge-extraction
-description: Extract verified, durable knowledge from completed work and propose where to document it. Use only when the user explicitly asks to extract knowledge, capture findings, or identify what should be documented.
+description: Извлекает проверенные долговременные знания из завершённой работы и предлагает, где их задокументировать. Используй только по прямой просьбе пользователя извлечь знания, зафиксировать выводы или определить, что следует задокументировать.
 ---
 
-# Knowledge extraction
+# Извлечение знаний
 
-Find durable knowledge from the selected work that will help future users or agents. Do not merely summarize the task or diff; formulate standalone guidance that makes sense without the original conversation.
+Найди долговременные знания по выбранной работе, которые помогут будущим пользователям или агентам. Не ограничивайся пересказом задачи или изменений: сформулируй самостоятельные рекомендации, понятные без исходной переписки.
 
-## Scope and evidence
+## Область и доказательства
 
-Use this skill only on an explicit request. Determine the work being analyzed from the conversation, changed files, checks, and related artifacts. Ask about boundaries only when they cannot be reliably determined.
+Используй этот скилл только по прямой просьбе. Определи анализируемую работу по переписке, изменённым файлам, проверкам и связанным материалам. Уточняй границы только тогда, когда их нельзя надёжно определить.
 
-A candidate must be supported by code, tests, logs, documentation, or an explicit user decision; remain useful beyond the current task; remain valid after the change; and not duplicate existing documentation. Prefer non-obvious invariants, architectural boundaries, important compatibility constraints, proven procedures, or knowledge that prevents a likely future mistake.
+Каждый предлагаемый вывод должен подтверждаться кодом, тестами, журналами, документацией или прямым решением пользователя; оставаться полезным после завершения текущей задачи; сохранять актуальность после изменений и не дублировать существующую документацию. Отдавай предпочтение неочевидным инвариантам, архитектурным границам, важным ограничениям совместимости, проверенным процедурам и знаниям, предотвращающим вероятные ошибки.
 
-Do not propose recording hypotheses, temporary workarounds without a lifecycle, secrets, personal data, facts obvious from a small code fragment, generic advice, or information already documented.
+Не предлагай записывать гипотезы, временные обходные решения без срока действия, секреты, персональные данные, факты, очевидные из небольшого фрагмента кода, общие советы и уже задокументированные сведения.
 
-## Process
+## Порядок работы
 
-1. Separate verified facts and accepted decisions from interpretations, hypotheses, and temporary details.
-2. Read the documentation index or equivalent navigation guide, then inspect only relevant canonical documents. Identify duplicates and the best location for each candidate.
-3. Rank no more than five candidates by likely future value. For each, provide:
-   - a concise title;
-   - the standalone knowledge to record;
-   - why it will help in a future scenario;
-   - the evidence supporting it;
-   - the recommended documentation location;
-   - a proposed wording.
-4. Ask which candidates the user wants recorded, revised, or skipped. Do not change documentation before the user selects them, unless the user already explicitly requested direct documentation changes.
-5. After selection, update only the chosen canonical location, preserve the repository's style, update its documentation index if needed, and run permitted checks.
+1. Отдели проверенные факты и принятые решения от интерпретаций, гипотез и временных сведений.
+2. Прочитай индекс документации или аналогичную навигационную страницу, затем изучи только подходящие основные документы. Найди дубликаты и выбери лучшее место для каждого вывода.
+3. Расположи по предполагаемой будущей ценности не более пяти выводов. Для каждого укажи:
+   - краткий заголовок;
+   - самостоятельное знание для фиксации;
+   - чем оно поможет в будущем;
+   - подтверждающие доказательства;
+   - рекомендуемое место в документации;
+   - предлагаемую формулировку.
+4. Спроси, какие выводы пользователь хочет зафиксировать, изменить или пропустить. Не меняй документацию до выбора пользователя, если он прямо не попросил внести изменения самостоятельно.
+5. После выбора обнови только согласованное основное место, сохрани стиль репозитория, при необходимости обнови индекс документации и запусти разрешённые проверки.
 
-If no candidate meets the criteria, say so. Do not create documentation just to produce a change.
+Если ни один вывод не подходит под эти критерии, скажи об этом. Не создавай документацию только ради появления изменений.

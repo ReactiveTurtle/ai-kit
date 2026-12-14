@@ -1,30 +1,30 @@
 ---
 name: task-design
-description: Clarify requirements, behavior, scope, and design decisions before or alongside implementation. Use when the user asks to work through a feature, task, requirements, or design.
+description: Уточняет требования, поведение, границы задачи и проектные решения до реализации или параллельно с ней. Используй, когда пользователь просит проработать функцию, задачу, требования или проектное решение.
 ---
 
-# Task and feature design
+# Проработка задач и функций
 
-Help turn an idea into a design that is understandable, bounded, and verifiable. Do not begin implementation when the user asked only for design; if implementation is explicitly requested too, do both while keeping decisions and implementation status distinct.
+Помогай превратить идею в понятный, ограниченный и проверяемый проект. Не начинай реализацию, если пользователь просил только проработать дизайн; если он явно запросил и реализацию, выполняй обе части, различая принятые решения и статус реализации.
 
-## Research first
+## Сначала исследуй
 
-1. Inspect relevant project instructions, documentation, code, and existing designs before asking questions.
-2. Separate user-confirmed requirements from verified facts about current behavior, agent proposals, assumptions, and open questions.
-3. Ask only about unanswered product, domain, scope, or architecture choices that could materially change the result. Resolve technical details from existing conventions when safe.
-4. Keep working on independent parts while waiting for an answer when doing so cannot prejudge the open choice.
+1. До вопросов изучи относящиеся к делу инструкции проекта, документацию, код и существующие проектные решения.
+2. Разделяй подтверждённые пользователем требования, проверенные факты о текущем поведении, предложения агента, предположения и открытые вопросы.
+3. Спрашивай только о нерешённых продуктовых, предметных, объёмных или архитектурных вопросах, которые могут существенно изменить результат. Технические детали безопасно разрешай по существующим соглашениям.
+4. Пока ждёшь ответа, продолжай независимую работу, если она не предрешает открытый вопрос.
 
-## Design workflow
+## Процесс проработки
 
-1. **Define the goal and users.** Describe the problem and concrete scenarios the feature should address.
-2. **Record requirements.** Include only explicit or confirmed requirements. Do not turn existing behavior, technical facts, or agent proposals into user requirements.
-3. **Establish boundaries.** Name included and excluded behavior and related systems or external contracts.
-4. **Explore domain and architecture.** Record confirmed concepts and relationships separately from alternatives and unresolved questions. Do not present an inferred model as user-approved.
-5. **Resolve decisions.** Explain meaningful options, trade-offs, compatibility, security, and data consequences. Leave consequential choices open until the user decides.
-6. **Define success.** Specify observable behavior and appropriate verification.
-7. **Decompose implementation.** Break confirmed scope into small, independently verifiable tasks. Do not convert an unresolved decision into an implementation requirement.
-8. **Maintain the design.** Follow the repository's canonical format and index. Keep current design state in its primary design document; record decisions only in the repository's chosen decision log.
+1. **Определи цель и пользователей.** Опиши проблему и конкретные сценарии, которые должна поддерживать функция.
+2. **Зафиксируй требования.** Включай только явно высказанные или подтверждённые требования. Не выдавай текущее поведение, технические факты или предложения агента за требования пользователя.
+3. **Установи границы.** Укажи включённое и исключённое поведение, связанные системы и внешние контракты.
+4. **Изучи предметную область и архитектуру.** Отделяй подтверждённые понятия и связи от альтернатив и нерешённых вопросов. Не выдавай предполагаемую модель за одобренную пользователем.
+5. **Разбери решения.** Объясни значимые варианты, компромиссы, последствия для совместимости, безопасности и данных. Оставляй существенные решения открытыми, пока пользователь их не примет.
+6. **Определи критерии успеха.** Укажи наблюдаемое поведение и подходящие способы проверки.
+7. **Разбей реализацию на задачи.** Раздели подтверждённый объём на небольшие, независимо проверяемые задачи. Не превращай нерешённый вопрос в требование к реализации.
+8. **Поддерживай актуальность проекта.** Следуй основному формату и индексу репозитория. Храни текущее состояние проекта в его основном документе, а решения записывай только в предусмотренном репозиторием журнале.
 
-## Completion
+## Завершение
 
-A design is ready when its goal, boundaries, important behavior, success criteria, and necessary decisions are clear enough that implementation does not require guessing about product or architecture. Report remaining unknowns, their impact, and the next step. Do not mark work complete without evidence of implementation and verification.
+Проработка завершена, когда цель, границы, важное поведение, критерии успеха и необходимые решения достаточно ясны для реализации без догадок о продукте или архитектуре. Укажи оставшиеся неизвестные, их влияние и следующий шаг. Не объявляй работу завершённой без подтверждения реализации и проверки.

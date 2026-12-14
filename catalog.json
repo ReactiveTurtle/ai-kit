@@ -4,43 +4,43 @@
     {
       "id": "agent-self-reflection",
       "version": "1.0.0",
-      "description": "Investigate an agent error using evidence, identify its root cause, and propose a verifiable prevention.",
+      "description": "Исследует ошибку агента по фактам, выявляет первопричину и предлагает проверяемую меру профилактики.",
       "path": "skills/agent-self-reflection"
     },
     {
       "id": "agent-self-improvement",
       "version": "1.0.0",
-      "description": "Turn an explicitly requested permanent agent-behavior rule into a minimal, well-placed instruction without conflicts or duplicates.",
+      "description": "Преобразует явно запрошенное постоянное правило поведения агента в минимальную инструкцию, размещённую в подходящем месте и не конфликтующую с существующими правилами.",
       "path": "skills/agent-self-improvement"
     },
     {
       "id": "iterative-development",
       "version": "1.0.0",
-      "description": "Deliver coding and investigation work through small, scoped, verifiable iterations.",
+      "description": "Выполняет разработку и исследование небольшими, ограниченными по объёму и проверяемыми итерациями.",
       "path": "skills/iterative-development"
     },
     {
       "id": "knowledge-extraction",
       "version": "1.0.0",
-      "description": "Extract verified, durable knowledge from completed work and propose where to document it.",
+      "description": "Извлекает проверенные долговременные знания из завершённой работы и предлагает, где их задокументировать.",
       "path": "skills/knowledge-extraction"
     },
     {
       "id": "task-design",
       "version": "1.0.0",
-      "description": "Clarify requirements, behavior, boundaries, and design decisions before or alongside implementation.",
+      "description": "Уточняет требования, поведение, границы задачи и проектные решения до реализации или параллельно с ней.",
       "path": "skills/task-design"
     },
     {
       "id": "code-review-workflow",
       "version": "1.0.0",
-      "description": "Investigate review feedback as focused items, distinguish facts from assumptions, and verify only the agreed minimal changes.",
+      "description": "Разбирает замечания код-ревью по отдельности, отделяет подтверждённые факты от предположений и проверяет только согласованные минимальные изменения.",
       "path": "skills/code-review-workflow"
     },
     {
       "id": "visual-verification",
       "version": "1.0.0",
-      "description": "Verify UI or rendered output from actual screenshots, preserve the intended viewport, and report visual findings only when supported by evidence.",
+      "description": "Проверяет интерфейс или отрисованный результат по реальным снимкам экрана, сохраняет целевой размер области просмотра и сообщает только подтверждённые наблюдения.",
       "path": "skills/visual-verification"
     },
     {
