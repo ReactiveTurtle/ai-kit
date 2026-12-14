@@ -1,0 +1,16 @@
+{
+  "name": "skill-lib",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Curated, installable OpenCode skills",
+  "type": "module",
+  "bin": {
+    "skill-lib": "./bin/skill-lib.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

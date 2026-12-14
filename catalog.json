@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "id": "agent-self-reflection",
+      "version": "1.0.0",
+      "description": "Investigate an agent error using evidence, identify its root cause, and propose a verifiable prevention.",
+      "path": "skills/agent-self-reflection"
+    },
+    {
+      "id": "agent-self-improvement",
+      "version": "1.0.0",
+      "description": "Turn an explicitly requested permanent agent-behavior rule into a minimal, well-placed instruction without conflicts or duplicates.",
+      "path": "skills/agent-self-improvement"
+    },
+    {
+      "id": "iterative-development",
+      "version": "1.0.0",
+      "description": "Deliver coding and investigation work through small, scoped, verifiable iterations.",
+      "path": "skills/iterative-development"
+    },
+    {
+      "id": "knowledge-extraction",
+      "version": "1.0.0",
+      "description": "Extract verified, durable knowledge from completed work and propose where to document it.",
+      "path": "skills/knowledge-extraction"
+    },
+    {
+      "id": "task-design",
+      "version": "1.0.0",
+      "description": "Clarify requirements, behavior, boundaries, and design decisions before or alongside implementation.",
+      "path": "skills/task-design"
+    },
+    {
+      "id": "code-review-workflow",
+      "version": "1.0.0",
+      "description": "Investigate review feedback as focused items, distinguish facts from assumptions, and verify only the agreed minimal changes.",
+      "path": "skills/code-review-workflow"
+    },
+    {
+      "id": "visual-verification",
+      "version": "1.0.0",
+      "description": "Verify UI or rendered output from actual screenshots, preserve the intended viewport, and report visual findings only when supported by evidence.",
+      "path": "skills/visual-verification"
+    },
+    {
+      "id": "ui-ux-craft",
+      "version": "1.0.0",
+      "description": "Помогает создавать и дорабатывать UI/UX: выстраивает ясную иерархию, формулирует понятный пользовательский текст и отсекает немотивированный декор. Используй при разработке или изменении интерфейсов, экранов и компонентов.",
+      "path": "skills/ui-ux-craft"
+    },
+    {
+      "id": "e2e-testing",
+      "version": "1.0.0",
+      "description": "Создаёт и запускает сквозные тесты с учётом правил проекта, безопасности окружения и очистки тестовых данных.",
+      "path": "skills/e2e-testing"
+    }
+  ]
+}
