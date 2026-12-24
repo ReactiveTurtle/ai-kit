@@ -19,8 +19,10 @@ const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const catalogPath = path.join(packageRoot, "catalog.json");
 const coreInstructionPath = path.join(packageRoot, "core", "session-scope.md");
 const installedCoreInstructionPath = path.join("skill-lib", "core", "session-scope.md");
+const uiInstructionPath = path.join(packageRoot, "core", "ui-development.md");
+const installedUiInstructionPath = path.join("skill-lib", "core", "ui-development.md");
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const coreDiscovery = "<!-- skill-lib:core-discovery -->\n<!-- Основные инструкции skill-lib: команда `skill-lib core enable` включает правила текущей сессии, а `skill-lib core status` показывает их состояние. -->";
+const coreDiscovery = "<!-- skill-lib:core-discovery -->\n<!-- Основные инструкции skill-lib: `skill-lib core enable|disable|status` управляет правилами сессии; `skill-lib ui enable|disable|status` — правилами разработки UI/MVC/MVVM (по умолчанию выключены). -->";
 
 function configRoot() {
   return process.env.SKILL_LIB_OPENCODE_CONFIG
@@ -46,6 +48,7 @@ function printHelp() {
   skill-lib update [id...]
   skill-lib remove <id...>
   skill-lib core <enable|disable|status>
+  skill-lib ui <enable|disable|status>
 
 Установка и обновление затрагивают только скиллы, зарегистрированные в skill-lib.
 Существующие сторонние скиллы и локально изменённые управляемые скиллы защищены.
@@ -155,6 +158,46 @@ async function setCoreInstruction(enabled) {
 
 async function showCoreStatus() {
   console.log(await isCoreEnabled() ? "Основные инструкции включены." : "Основные инструкции отключены.");
+}
+
+async function setUiInstruction(enabled) {
+  const installedPath = path.join(configRoot(), installedUiInstructionPath);
+  const configPath = globalConfigPath();
+  let config = {};
+  try {
+    config = JSON.parse(await readFile(configPath, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw new Error(`Нельзя безопасно обновить ${configPath}: ожидается корректный JSON без комментариев.`);
+  }
+  if (config.instructions !== undefined && !Array.isArray(config.instructions)) {
+    throw new Error(`Нельзя безопасно обновить ${configPath}: значение "instructions" должно быть массивом.`);
+  }
+  const uiPath = path.join(configRoot(), installedUiInstructionPath).replaceAll(path.sep, "/");
+  const instructions = Array.isArray(config.instructions) ? config.instructions : [];
+  if (enabled) {
+    await mkdir(path.dirname(installedPath), { recursive: true });
+    await writeFile(installedPath, await readFile(uiInstructionPath, "utf8"), "utf8");
+  }
+  config.instructions = enabled
+    ? [...new Set([...instructions, uiPath])]
+    : instructions.filter((entry) => entry !== uiPath);
+  await mkdir(path.dirname(configPath), { recursive: true });
+  await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  await ensureCoreDiscovery();
+  console.log(`Правила разработки UI/MVC/MVVM ${enabled ? "включены" : "отключены"}.`);
+}
+
+async function showUiStatus() {
+  let config = {};
+  try {
+    config = JSON.parse(await readFile(globalConfigPath(), "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const uiPath = path.join(configRoot(), installedUiInstructionPath).replaceAll(path.sep, "/");
+  console.log(Array.isArray(config.instructions) && config.instructions.includes(uiPath)
+    ? "Правила разработки UI/MVC/MVVM включены."
+    : "Правила разработки UI/MVC/MVVM отключены.");
 }
 
 async function isCoreEnabled() {
@@ -370,6 +413,13 @@ async function run(args) {
     }
     if (positional[0] === "status") return showCoreStatus();
     return setCoreInstruction(positional[0] === "enable");
+  }
+  if (command === "ui") {
+    if (positional.length !== 1 || !["enable", "disable", "status"].includes(positional[0])) {
+      throw new Error("Использование: skill-lib ui <enable|disable|status>.");
+    }
+    if (positional[0] === "status") return showUiStatus();
+    return setUiInstruction(positional[0] === "enable");
   }
   const catalog = await loadCatalog();
 
