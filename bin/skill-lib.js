@@ -13,7 +13,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const catalogPath = path.join(packageRoot, "catalog.json");
@@ -21,8 +21,11 @@ const coreInstructionPath = path.join(packageRoot, "core", "session-scope.md");
 const installedCoreInstructionPath = path.join("skill-lib", "core", "session-scope.md");
 const uiInstructionPath = path.join(packageRoot, "core", "ui-development.md");
 const installedUiInstructionPath = path.join("skill-lib", "core", "ui-development.md");
+const selfImprovementPluginPath = path.join(packageRoot, "plugins", "self-improvement.ts");
+const selfImprovementPluginName = "skill-lib-self-improvement.ts";
+const selfImprovementSkillID = "agent-self-improvement";
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const coreDiscovery = "<!-- skill-lib:core-discovery -->\n<!-- Основные инструкции skill-lib: `skill-lib core enable|disable|status` управляет правилами сессии; `skill-lib ui enable|disable|status` — правилами разработки UI/MVC/MVVM (по умолчанию выключены). -->";
+const coreDiscovery = "<!-- skill-lib:core-discovery -->\n<!-- Компоненты skill-lib управляются командами `skill-lib install <id>` и `skill-lib uninstall <id>`. -->";
 
 function configRoot() {
   return process.env.SKILL_LIB_OPENCODE_CONFIG
@@ -32,6 +35,10 @@ function configRoot() {
 
 function skillsRoot() {
   return path.join(configRoot(), "skills");
+}
+
+function projectSkillsRoot(projectRoot = process.cwd()) {
+  return path.join(projectRoot, ".opencode", "skills");
 }
 
 function statePath() {
@@ -44,25 +51,24 @@ function printHelp() {
 Использование:
   skill-lib list
   skill-lib installed
-  skill-lib install <id...> | --all
+  skill-lib install <id...> [--local|--global] [--force]
+  skill-lib uninstall <id...> [--local|--global] [--force]
   skill-lib update [id...]
-  skill-lib remove <id...>
-  skill-lib core <enable|disable|status>
-  skill-lib ui <enable|disable|status>
 
-Установка и обновление затрагивают только скиллы, зарегистрированные в skill-lib.
-Существующие сторонние скиллы и локально изменённые управляемые скиллы защищены.
+По умолчанию компоненты устанавливаются глобально; --local выбирает текущий проект.
+Список доступных компонентов можно посмотреть командой 'skill-lib list'.
 `);
 }
 
 async function loadCatalog() {
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
-  if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.skills)) {
+  if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.skills)
+    || (catalog.components !== undefined && !Array.isArray(catalog.components))) {
     throw new Error("Формат catalog.json не поддерживается или файл некорректен.");
   }
 
   const ids = new Set();
-  for (const entry of catalog.skills) {
+  for (const entry of [...catalog.skills, ...(catalog.components ?? [])]) {
     if (!idPattern.test(entry.id) || ids.has(entry.id)) {
       throw new Error(`В каталоге указан некорректный или повторяющийся идентификатор скилла: ${entry.id}`);
     }
@@ -77,12 +83,15 @@ async function loadCatalog() {
 async function loadState() {
   try {
     const state = JSON.parse(await readFile(statePath(), "utf8"));
-    if (state.schemaVersion !== 1 || typeof state.installed !== "object" || state.installed === null) {
+    if (state.schemaVersion !== 1 || typeof state.installed !== "object" || state.installed === null
+      || (state.components !== undefined && (typeof state.components !== "object" || state.components === null || Array.isArray(state.components)))
+      || (state.selfImprovement !== undefined
+        && (typeof state.selfImprovement !== "object" || state.selfImprovement === null || Array.isArray(state.selfImprovement)))) {
       throw new Error("Файл состояния skill-lib некорректен; замена отменена.");
     }
     return state;
   } catch (error) {
-    if (error.code === "ENOENT") return { schemaVersion: 1, installed: {} };
+    if (error.code === "ENOENT") return { schemaVersion: 1, installed: {}, components: {} };
     throw error;
   }
 }
@@ -200,6 +209,58 @@ async function showUiStatus() {
     : "Правила разработки UI/MVC/MVVM отключены.");
 }
 
+async function setInstruction(entry, enabled, global, state, force = false, projectRoot = process.cwd()) {
+  const configDirectory = global ? configRoot() : path.join(projectRoot, ".opencode");
+  const configPath = path.join(configDirectory, "opencode.json");
+  if (!await exists(configPath) && await exists(path.join(configDirectory, "opencode.jsonc"))) {
+    throw new Error(`Найден ${path.join(configDirectory, "opencode.jsonc")}; безопасное изменение JSONC пока не поддерживается.`);
+  }
+  let config = {};
+  try {
+    config = JSON.parse(await readFile(configPath, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw new Error(`Нельзя безопасно обновить ${configPath}: ожидается корректный JSON.`);
+  }
+  if (config.instructions !== undefined && !Array.isArray(config.instructions)) {
+    throw new Error(`Нельзя безопасно обновить ${configPath}: "instructions" должно быть массивом.`);
+  }
+
+  const source = sourcePath(entry);
+  const installedPath = path.join(configDirectory, "skill-lib", "core", path.basename(source));
+  const componentKey = global ? `global:${entry.id}` : `project:${path.resolve(projectRoot)}:${entry.id}`;
+  const previous = state.components?.[componentKey];
+  if (enabled && previous && await exists(installedPath)
+    && await fileHash(installedPath) !== previous.sha256 && !force) {
+    throw new Error(`В установленной инструкции ${entry.id} обнаружены локальные изменения; перезапись отменена.`);
+  }
+  const instructionPath = installedPath.replaceAll(path.sep, "/");
+  const instructions = Array.isArray(config.instructions) ? config.instructions : [];
+  if (enabled) {
+    await mkdir(path.dirname(installedPath), { recursive: true });
+    await writeFile(installedPath, await readFile(source, "utf8"), "utf8");
+  }
+  config.instructions = enabled
+    ? [...new Set([...instructions, instructionPath])]
+    : instructions.filter((instruction) => instruction !== instructionPath);
+  await mkdir(path.dirname(configPath), { recursive: true });
+  await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  state.components ??= {};
+  if (enabled) {
+    state.components[componentKey] = {
+      id: entry.id,
+      global,
+      projectRoot: path.resolve(projectRoot),
+      installedPath,
+      sha256: await fileHash(installedPath),
+    };
+  } else {
+    delete state.components[componentKey];
+  }
+  await saveState(state);
+  if (global) await ensureCoreDiscovery();
+  console.log(`${entry.id} ${enabled ? "установлен" : "удалён"}${global ? " глобально" : " для проекта"}.`);
+}
+
 async function isCoreEnabled() {
   let instructions = "";
   try {
@@ -245,6 +306,197 @@ async function directoryHash(directory) {
     hash.update("\0");
   }
   return hash.digest("hex");
+}
+
+async function fileHash(filePath) {
+  return createHash("sha256").update(await readFile(filePath)).digest("hex");
+}
+
+function selfImprovementTarget(global) {
+  const root = global ? configRoot() : process.cwd();
+  const key = global ? "global" : `project:${path.resolve(root)}`;
+  const pluginDirectory = global
+    ? path.join(root, "plugins")
+    : path.join(root, ".opencode", "plugins");
+  const skillDirectory = global
+    ? path.join(root, "skills", selfImprovementSkillID)
+    : path.join(root, ".opencode", "skills", selfImprovementSkillID);
+  return {
+    key,
+    pluginPath: path.join(pluginDirectory, selfImprovementPluginName),
+    skillDirectory,
+    global,
+  };
+}
+
+async function replaceFile(source, destination) {
+  await mkdir(path.dirname(destination), { recursive: true });
+  const temporary = `${destination}.skill-lib-${randomUUID()}`;
+  const backup = `${destination}.skill-lib-backup-${randomUUID()}`;
+  await writeFile(temporary, await readFile(source), { flag: "wx" });
+
+  const hadDestination = await exists(destination);
+  try {
+    if (hadDestination) await rename(destination, backup);
+    await rename(temporary, destination);
+    if (hadDestination) await rm(backup, { force: true });
+  } catch (error) {
+    await rm(temporary, { force: true });
+    if (hadDestination && await exists(backup) && !await exists(destination)) {
+      await rename(backup, destination);
+    }
+    throw error;
+  }
+}
+
+function selfImprovementRecords(state) {
+  state.selfImprovement ??= {};
+  return state.selfImprovement;
+}
+
+async function installSelfImprovement(state, target, force) {
+  const records = selfImprovementRecords(state);
+  const previous = records[target.key];
+  const skillSource = sourcePath({ id: selfImprovementSkillID, path: `skills/${selfImprovementSkillID}` });
+  const sourcePluginHash = await fileHash(selfImprovementPluginPath);
+  const sourceSkillHash = await directoryHash(skillSource);
+  const pluginExists = await exists(target.pluginPath);
+  const skillExists = await exists(target.skillDirectory);
+  const managedGlobalSkill = target.global && skillExists ? state.installed[selfImprovementSkillID] : undefined;
+  const ownsSkill = previous
+    ? previous.ownsSkill || !skillExists
+    : !skillExists && !managedGlobalSkill;
+
+  if (previous) {
+    if (!pluginExists) throw new Error(`Управляемый плагин отсутствует: ${target.pluginPath}`);
+    if (await fileHash(target.pluginPath) !== previous.pluginSha256 && !force) {
+      throw new Error(`В плагине обнаружены локальные изменения; установка отменена. Повтори команду с --force только если согласен их перезаписать.`);
+    }
+    if (previous.ownsSkill) {
+      if (!skillExists) throw new Error(`Управляемый скилл отсутствует: ${target.skillDirectory}`);
+      if (await directoryHash(target.skillDirectory) !== previous.skillSha256 && !force) {
+        throw new Error(`В скилле ${selfImprovementSkillID} обнаружены локальные изменения; установка отменена. Повтори команду с --force только если согласен их перезаписать.`);
+      }
+    }
+  } else {
+    if (pluginExists) {
+      if (await fileHash(target.pluginPath) !== sourcePluginHash) {
+        throw new Error(`Плагин уже существует и не управляется skill-lib: ${target.pluginPath}`);
+      }
+    }
+    if (skillExists) {
+      if (managedGlobalSkill) {
+        if (await directoryHash(target.skillDirectory) !== managedGlobalSkill.sha256) {
+          throw new Error(`Глобальный скилл ${selfImprovementSkillID} имеет локальные изменения; установка отменена.`);
+        }
+      } else if (await directoryHash(target.skillDirectory) !== sourceSkillHash) {
+        throw new Error(`Скилл уже существует и не управляется skill-lib: ${target.skillDirectory}`);
+      }
+    }
+  }
+
+  if (!pluginExists || previous) await replaceFile(selfImprovementPluginPath, target.pluginPath);
+  if (!skillExists) {
+    await replaceDirectory(skillSource, target.skillDirectory);
+  } else if (previous?.ownsSkill) {
+    await replaceDirectory(skillSource, target.skillDirectory);
+  }
+
+  records[target.key] = {
+    id: selfImprovementSkillID,
+    pluginPath: target.pluginPath,
+    pluginSha256: sourcePluginHash,
+    skillDirectory: target.skillDirectory,
+    skillSha256: sourceSkillHash,
+    ownsSkill,
+    global: target.global,
+  };
+  await saveState(state);
+  console.log(`Проверка самоулучшения включена ${target.global ? "глобально" : `для проекта ${path.resolve(process.cwd())}`}.`);
+}
+
+async function disableSelfImprovement(state, target, force) {
+  const records = selfImprovementRecords(state);
+  const previous = records[target.key];
+  if (!previous) {
+    console.log(`Проверка самоулучшения не включена ${target.global ? "глобально" : "для этого проекта"}.`);
+    return;
+  }
+
+  if (await exists(previous.pluginPath)) {
+    const pluginHash = await fileHash(previous.pluginPath);
+    if (pluginHash !== previous.pluginSha256 && !force) {
+      throw new Error(`В плагине обнаружены локальные изменения; удаление отменено. Повтори команду с --force только если согласен их удалить.`);
+    }
+  }
+  if (previous.ownsSkill && await exists(previous.skillDirectory)) {
+    const skillHash = await directoryHash(previous.skillDirectory);
+    if (skillHash !== previous.skillSha256 && !force) {
+      throw new Error(`В скилле ${selfImprovementSkillID} обнаружены локальные изменения; удаление отменено. Повтори команду с --force только если согласен их удалить.`);
+    }
+  }
+
+  await rm(previous.pluginPath, { force: true });
+  if (previous.ownsSkill) await rm(previous.skillDirectory, { recursive: true, force: true });
+  delete records[target.key];
+  await saveState(state);
+  console.log(`Проверка самоулучшения отключена ${target.global ? "глобально" : "для этого проекта"}.`);
+}
+
+async function showSelfImprovementStatus(state, target) {
+  const record = state.selfImprovement?.[target.key];
+  if (!record) {
+    console.log(`Проверка самоулучшения не включена ${target.global ? "глобально" : "для этого проекта"}.`);
+    return;
+  }
+  const pluginExists = await exists(record.pluginPath);
+  const skillExists = await exists(record.skillDirectory);
+  console.log(pluginExists && skillExists
+    ? `Проверка самоулучшения включена ${target.global ? "глобально" : "для этого проекта"}.`
+    : "Запись о проверке самоулучшения есть, но установленные файлы отсутствуют.");
+}
+
+async function updateSelfImprovement(state, force, onlyID) {
+  const records = selfImprovementRecords(state);
+  const entries = Object.entries(records).filter(([, record]) => !onlyID || (record.id ?? selfImprovementSkillID) === onlyID);
+  if (entries.length === 0) return false;
+  const skillSource = sourcePath({ id: selfImprovementSkillID, path: `skills/${selfImprovementSkillID}` });
+  const sourcePluginHash = await fileHash(selfImprovementPluginPath);
+  const sourceSkillHash = await directoryHash(skillSource);
+  const failures = [];
+
+  for (const [key, record] of entries) {
+    if (!await exists(record.pluginPath)) {
+      console.error(`Пропуск отсутствующей установки плагина: ${record.pluginPath}`);
+      continue;
+    }
+    try {
+      if (await fileHash(record.pluginPath) !== record.pluginSha256 && !force) {
+        throw new Error("обнаружены локальные изменения плагина");
+      }
+      if (record.ownsSkill) {
+        if (!await exists(record.skillDirectory)) {
+          console.error(`Пропуск отсутствующей установки скилла: ${record.skillDirectory}`);
+          continue;
+        }
+        if (await directoryHash(record.skillDirectory) !== record.skillSha256 && !force) {
+          throw new Error("обнаружены локальные изменения скилла");
+        }
+      }
+      await replaceFile(selfImprovementPluginPath, record.pluginPath);
+      if (record.ownsSkill) await replaceDirectory(skillSource, record.skillDirectory);
+      records[key] = { ...record, pluginSha256: sourcePluginHash, skillSha256: sourceSkillHash };
+      console.log(`Обновлена проверка самоулучшения: ${record.global ? "глобальная" : record.skillDirectory}.`);
+    } catch (error) {
+      console.error(`Не удалось обновить установку ${record.global ? "глобальную" : record.skillDirectory}: ${error.message}`);
+      failures.push(key);
+    }
+  }
+  await saveState(state);
+  if (failures.length > 0) {
+    throw new Error(`Не удалось обновить установки самоулучшения: ${failures.join(", ")}.`);
+  }
+  return true;
 }
 
 function sourcePath(entry) {
@@ -306,9 +558,8 @@ async function replaceDirectory(source, destination) {
   }
 }
 
-function selectEntries(catalog, ids, allowAll = false) {
-  const entries = new Map(catalog.skills.map((entry) => [entry.id, entry]));
-  if (ids.length === 1 && ids[0] === "--all" && allowAll) return catalog.skills;
+function selectEntries(catalog, ids) {
+  const entries = new Map(availableEntries(catalog).map((entry) => [entry.id, entry]));
   if (ids.length === 0) throw new Error("Укажите идентификатор хотя бы одного скилла.");
   return ids.map((id) => {
     const entry = entries.get(id);
@@ -317,31 +568,69 @@ function selectEntries(catalog, ids, allowAll = false) {
   });
 }
 
+function availableEntries(catalog) {
+  return [...catalog.skills, ...(catalog.components ?? [])];
+}
+
+function componentScriptPath(entry, action) {
+  const scriptDirectory = entry.kind === "instruction" || entry.id === selfImprovementSkillID
+    ? path.join(packageRoot, "installers", entry.id)
+    : sourcePath(entry);
+  return path.join(scriptDirectory, `${action}.js`);
+}
+
+async function runComponentScript(entry, action, operations) {
+  const scriptPath = componentScriptPath(entry, action);
+  if (!await exists(scriptPath)) {
+    throw new Error(`Для компонента ${entry.id} отсутствует скрипт ${action}.js.`);
+  }
+  const scriptModule = await import(pathToFileURL(scriptPath).href);
+  if (typeof scriptModule.default !== "function") {
+    throw new Error(`Скрипт ${scriptPath} должен экспортировать функцию по умолчанию.`);
+  }
+  await scriptModule.default(operations);
+}
+
 async function showCatalog(catalog) {
   const state = await loadState();
-  for (const entry of catalog.skills) {
-    const installed = state.installed[entry.id];
-    const status = installed ? `установлен ${installed.version}` : "не установлен";
-    console.log(`${entry.id}\t${entry.version}\t${status}\t${entry.description}`);
+  for (const entry of availableEntries(catalog)) {
+    const installed = Object.values(state.installed).some((record) => (record.id ?? "") === entry.id)
+      || Object.values(state.components ?? {}).some((record) => record.id === entry.id)
+      || (entry.id === selfImprovementSkillID && Object.keys(state.selfImprovement ?? {}).length > 0);
+    console.log(`${entry.id}\t${entry.version}\t${installed ? "установлен" : "не установлен"}\t${entry.description}`);
   }
 }
 
 async function showInstalled(state) {
-  const entries = Object.entries(state.installed);
+  const entries = Object.entries(state.installed).map(([key, record]) => [
+    record.id ?? key,
+    `${record.global === false ? "проект" : "глобально"}\t${record.version}`,
+  ]);
+  for (const record of Object.values(state.components ?? {})) {
+    entries.push([record.id, record.global ? "глобально" : "проект"]);
+  }
+  for (const record of Object.values(state.selfImprovement ?? {})) {
+    entries.push([selfImprovementSkillID, record.global ? "глобально" : "проект"]);
+  }
   if (entries.length === 0) {
     console.log("Скиллы skill-lib не установлены.");
     return;
   }
-  for (const [id, record] of entries.sort(([left], [right]) => left.localeCompare(right))) {
-    console.log(`${id}\t${record.version}`);
+  for (const [id, scope] of entries.sort(([left], [right]) => left.localeCompare(right))) {
+    console.log(`${id}\t${scope}`);
   }
 }
 
-async function installEntry(entry, state, force) {
+function installRecordKey(entry, global, projectRoot = process.cwd()) {
+  return global ? entry.id : `project:${path.resolve(projectRoot)}:${entry.id}`;
+}
+
+async function installEntry(entry, state, force, global, projectRoot = process.cwd()) {
   const source = sourcePath(entry);
   await assertSkillDirectory(source, entry.id);
-  const destination = path.join(skillsRoot(), entry.id);
-  const previous = state.installed[entry.id];
+  const destination = path.join(global ? skillsRoot() : projectSkillsRoot(projectRoot), entry.id);
+  const key = installRecordKey(entry, global, projectRoot);
+  const previous = state.installed[key];
   const targetExists = await exists(destination);
 
   if (targetExists && !previous && !await isEmptyDirectory(destination)) {
@@ -358,13 +647,13 @@ async function installEntry(entry, state, force) {
     }
     const sourceHash = await directoryHash(source);
     if (currentHash === sourceHash) {
-      state.installed[entry.id] = { version: entry.version, sha256: sourceHash };
+      state.installed[key] = { id: entry.id, version: entry.version, sha256: sourceHash, destination, global, projectRoot: path.resolve(projectRoot) };
       await saveState(state);
       console.log(`Скилл ${entry.id} уже актуален.`);
       return;
     }
     await replaceDirectory(source, destination);
-    state.installed[entry.id] = { version: entry.version, sha256: sourceHash };
+    state.installed[key] = { id: entry.id, version: entry.version, sha256: sourceHash, destination, global, projectRoot: path.resolve(projectRoot) };
     await saveState(state);
     console.log(`Скилл ${entry.id} обновлён до версии ${entry.version}.`);
     return;
@@ -373,22 +662,23 @@ async function installEntry(entry, state, force) {
   await mkdir(path.dirname(destination), { recursive: true });
   const sourceHash = await directoryHash(source);
   await replaceDirectory(source, destination);
-  state.installed[entry.id] = { version: entry.version, sha256: sourceHash };
+  state.installed[key] = { id: entry.id, version: entry.version, sha256: sourceHash, destination, global, projectRoot: path.resolve(projectRoot) };
   await saveState(state);
   console.log(`Установлен скилл ${entry.id}, версия ${entry.version}.`);
 }
 
-async function removeEntry(entry, state, force) {
-  const previous = state.installed[entry.id];
+async function removeEntry(entry, state, force, global, projectRoot = process.cwd()) {
+  const key = installRecordKey(entry, global, projectRoot);
+  const previous = state.installed[key];
   if (!previous) throw new Error(`Скилл ${entry.id} не управляется skill-lib.`);
-  const destination = path.join(skillsRoot(), entry.id);
+  const destination = previous.destination ?? path.join(global ? skillsRoot() : projectSkillsRoot(projectRoot), entry.id);
   await assertSkillDirectory(destination, entry.id);
   const currentHash = await directoryHash(destination);
   if (currentHash !== previous.sha256 && !force) {
     throw new Error(`В скилле ${entry.id} обнаружены локальные изменения; удаление отменено. Проверь файлы или повтори команду с флагом --force.`);
   }
   await rm(destination, { recursive: true });
-  delete state.installed[entry.id];
+  delete state.installed[key];
   await saveState(state);
   console.log(`Скилл ${entry.id} удалён.`);
 }
@@ -406,21 +696,11 @@ async function run(args) {
   }
 
   const force = rest.includes("--force");
-  const positional = rest.filter((value) => value !== "--force");
-  if (command === "core") {
-    if (positional.length !== 1 || !["enable", "disable", "status"].includes(positional[0])) {
-      throw new Error("Использование: skill-lib core <enable|disable|status>.");
-    }
-    if (positional[0] === "status") return showCoreStatus();
-    return setCoreInstruction(positional[0] === "enable");
+  if (rest.includes("--local") && rest.includes("--global")) {
+    throw new Error("Выбери только один scope: --local или --global.");
   }
-  if (command === "ui") {
-    if (positional.length !== 1 || !["enable", "disable", "status"].includes(positional[0])) {
-      throw new Error("Использование: skill-lib ui <enable|disable|status>.");
-    }
-    if (positional[0] === "status") return showUiStatus();
-    return setUiInstruction(positional[0] === "enable");
-  }
+  const global = !rest.includes("--local");
+  const positional = rest.filter((value) => !["--force", "--global", "--local"].includes(value));
   const catalog = await loadCatalog();
 
   if (command === "list") return showCatalog(catalog);
@@ -428,51 +708,110 @@ async function run(args) {
   if (command === "installed") return showInstalled(state);
 
   if (command === "install") {
-    const selected = selectEntries(catalog, positional, true);
+    const selected = selectEntries(catalog, positional);
     const errors = [];
     for (const entry of selected) {
       try {
-        await installEntry(entry, state, force);
+        if (entry.id === selfImprovementSkillID) {
+          await runComponentScript(entry, "install", {
+            install: () => installSelfImprovement(state, selfImprovementTarget(global), force),
+          });
+        } else if (entry.kind === "instruction") {
+          await runComponentScript(entry, "install", {
+            install: () => setInstruction(entry, true, global, state, force),
+          });
+        } else {
+          await runComponentScript(entry, "install", {
+            install: () => installEntry(entry, state, force, global),
+          });
+        }
       } catch (error) {
         console.error(`Не удалось установить скилл ${entry.id}: ${error.message}`);
         errors.push(entry.id);
       }
     }
     if (errors.length > 0) throw new Error(`Не удалось установить скиллы: ${errors.join(", ")}.`);
-    await setCoreInstruction(true);
     return;
   }
-  if (command === "update") {
-    const installedIds = Object.keys(state.installed);
-    const selected = positional.length
-      ? selectEntries(catalog, positional)
-      : selectEntries(catalog, installedIds);
+  if (command === "uninstall") {
+    const selected = selectEntries(catalog, positional);
     const errors = [];
     for (const entry of selected) {
       try {
-        if (!state.installed[entry.id]) throw new Error(`Скилл ${entry.id} не установлен; сначала выполни команду 'install'.`);
-        await installEntry(entry, state, force);
+        if (entry.id === selfImprovementSkillID) {
+          await runComponentScript(entry, "uninstall", {
+            uninstall: () => disableSelfImprovement(state, selfImprovementTarget(global), force),
+          });
+        } else if (entry.kind === "instruction") {
+          await runComponentScript(entry, "uninstall", {
+            uninstall: () => setInstruction(entry, false, global, state, force),
+          });
+        } else {
+          await runComponentScript(entry, "uninstall", {
+            uninstall: () => removeEntry(entry, state, force, global),
+          });
+        }
+      } catch (error) {
+        console.error(`Не удалось удалить компонент ${entry.id}: ${error.message}`);
+        errors.push(entry.id);
+      }
+    }
+    if (errors.length > 0) throw new Error(`Не удалось удалить компоненты: ${errors.join(", ")}.`);
+    return;
+  }
+  if (command === "update") {
+    const entriesByID = new Map(availableEntries(catalog).map((entry) => [entry.id, entry]));
+    const requestedIDs = positional.length ? new Set(positional) : undefined;
+    const installedRecords = Object.entries(state.installed).filter(([, record]) =>
+      !requestedIDs || requestedIDs.has(record.id));
+    if (requestedIDs) {
+      for (const id of requestedIDs) {
+        if (!entriesByID.has(id)) throw new Error(`Неизвестный скилл: ${id}.`);
+        const installed = installedRecords.some(([, record]) => record.id === id)
+          || Object.values(state.components ?? {}).some((record) => record.id === id)
+          || (id === selfImprovementSkillID && Object.keys(state.selfImprovement ?? {}).length > 0);
+        if (!installed) {
+          throw new Error(`Скилл ${id} не установлен; сначала выполни команду 'install'.`);
+        }
+      }
+    }
+    if (installedRecords.length === 0
+      && Object.keys(state.components ?? {}).length === 0
+      && Object.keys(state.selfImprovement ?? {}).length === 0) {
+      throw new Error("Скиллы и плагины skill-lib не установлены.");
+    }
+    const errors = [];
+    for (const [key, record] of installedRecords) {
+      const entry = entriesByID.get(record.id ?? key);
+      if (!entry) continue;
+      try {
+        await runComponentScript(entry, "install", {
+          install: () => installEntry(entry, state, force, record.global ?? true, record.projectRoot ?? process.cwd()),
+        });
       } catch (error) {
         console.error(`Не удалось обновить скилл ${entry.id}: ${error.message}`);
         errors.push(entry.id);
       }
     }
     if (errors.length > 0) throw new Error(`Не удалось обновить скиллы: ${errors.join(", ")}.`);
-    if (await isCoreEnabled()) await setCoreInstruction(true);
-    return;
-  }
-  if (command === "remove") {
-    const selected = selectEntries(catalog, positional);
-    const errors = [];
-    for (const entry of selected) {
-      try {
-        await removeEntry(entry, state, force);
-      } catch (error) {
-        console.error(`Не удалось удалить скилл ${entry.id}: ${error.message}`);
-        errors.push(entry.id);
-      }
+    const instructionEntries = new Map(availableEntries(catalog).map((entry) => [entry.id, entry]));
+    for (const componentRecord of Object.values(state.components ?? {})) {
+      const entry = instructionEntries.get(componentRecord.id);
+      if (!entry || entry.kind !== "instruction" || (requestedIDs && !requestedIDs.has(entry.id))) continue;
+      await runComponentScript(entry, "install", {
+        install: () => setInstruction(
+          entry,
+          true,
+          componentRecord.global,
+          state,
+          force,
+          componentRecord.projectRoot,
+        ),
+      });
     }
-    if (errors.length > 0) throw new Error(`Не удалось удалить скиллы: ${errors.join(", ")}.`);
+    if (!requestedIDs || requestedIDs.has(selfImprovementSkillID)) {
+      await updateSelfImprovement(state, force, requestedIDs ? selfImprovementSkillID : undefined);
+    }
     return;
   }
   throw new Error(`Неизвестная команда: ${command}. Справку можно посмотреть командой 'skill-lib help'.`);

@@ -8,6 +8,8 @@
     "skill-lib": "./bin/skill-lib.js"
   },
   "scripts": {
+    "install:cli": "npm install --global .",
+    "uninstall:cli": "npm uninstall --global skill-lib",
     "test": "node --test"
   },
   "engines": {

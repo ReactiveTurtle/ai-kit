@@ -25,13 +25,20 @@ function invoke(config, ...args) {
   });
 }
 
-test("правила UI/MVC/MVVM по умолчанию выключены и управляются отдельно", async () => {
+function invokeAt(config, cwd, ...args) {
+  return spawnSync(process.execPath, [cli, ...args], {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, SKILL_LIB_OPENCODE_CONFIG: config },
+  });
+}
+
+test("правила UI/MVC/MVVM управляются общей установкой компонента", async () => {
   await withConfig(async (config) => {
     const configPath = path.join(config, "opencode.json");
     await writeFile(configPath, JSON.stringify({ model: "test/model", instructions: ["team.md"] }));
 
-    assert.equal(invoke(config, "ui", "status").stdout, "Правила разработки UI/MVC/MVVM отключены.\n");
-    const enabled = invoke(config, "ui", "enable");
+    const enabled = invoke(config, "install", "ui-development");
     assert.equal(enabled.status, 0, enabled.stderr);
     let openCodeConfig = JSON.parse(await readFile(configPath, "utf8"));
     const uiPath = path.join(config, "skill-lib", "core", "ui-development.md").replaceAll(path.sep, "/");
@@ -40,12 +47,32 @@ test("правила UI/MVC/MVVM по умолчанию выключены и �
     const uiRules = await readFile(uiPath, "utf8");
     assert.match(uiRules, /MVC\/MVVM для UI/);
     assert.match(uiRules, /Controller — UI-компонент/);
-    assert.equal(invoke(config, "ui", "status").stdout, "Правила разработки UI/MVC/MVVM включены.\n");
+    assert.ok(openCodeConfig.instructions.includes(uiPath));
 
-    const disabled = invoke(config, "ui", "disable");
+    const disabled = invoke(config, "uninstall", "ui-development");
     assert.equal(disabled.status, 0, disabled.stderr);
     openCodeConfig = JSON.parse(await readFile(configPath, "utf8"));
     assert.deepEqual(openCodeConfig.instructions, ["team.md"]);
-    assert.equal(invoke(config, "ui", "status").stdout, "Правила разработки UI/MVC/MVVM отключены.\n");
+  });
+});
+
+test("инструкция UI устанавливается локально в проект и снимается общей командой", async () => {
+  await withConfig(async (config) => {
+    const project = await mkdtemp(path.join(os.tmpdir(), "skill-lib-ui-project-"));
+    try {
+      const installed = invokeAt(config, project, "install", "ui-development", "--local");
+      assert.equal(installed.status, 0, installed.stderr);
+      const configPath = path.join(project, ".opencode", "opencode.json");
+      const openCodeConfig = JSON.parse(await readFile(configPath, "utf8"));
+      assert.equal(openCodeConfig.instructions.length, 1);
+      assert.match(openCodeConfig.instructions[0], /ui-development\.md$/);
+
+      const removed = invokeAt(config, project, "uninstall", "ui-development", "--local");
+      assert.equal(removed.status, 0, removed.stderr);
+      const updatedConfig = JSON.parse(await readFile(configPath, "utf8"));
+      assert.deepEqual(updatedConfig.instructions, []);
+    } finally {
+      await rm(project, { recursive: true, force: true });
+    }
   });
 });

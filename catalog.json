@@ -11,7 +11,9 @@
       "id": "agent-self-improvement",
       "version": "1.0.0",
       "description": "Преобразует явно запрошенное постоянное правило поведения агента в минимальную инструкцию, размещённую в подходящем месте и не конфликтующую с существующими правилами.",
-      "path": "skills/agent-self-improvement"
+      "path": "skills/agent-self-improvement",
+      "kind": "mixed",
+      "pluginPath": "plugins/self-improvement.ts"
     },
     {
       "id": "iterative-development",
@@ -54,6 +56,22 @@
       "version": "1.0.0",
       "description": "Создаёт и запускает сквозные тесты с учётом правил проекта, безопасности окружения и очистки тестовых данных.",
       "path": "skills/e2e-testing"
+    }
+  ],
+  "components": [
+    {
+      "id": "session-scope",
+      "version": "1.0.0",
+      "description": "??????? ??????? ?????? skill-lib.",
+      "kind": "instruction",
+      "path": "core/session-scope.md"
+    },
+    {
+      "id": "ui-development",
+      "version": "1.0.0",
+      "description": "??????? ?????????? UI, MVC ? MVVM.",
+      "kind": "instruction",
+      "path": "core/ui-development.md"
     }
   ]
 }
