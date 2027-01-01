@@ -129,7 +129,6 @@ test("локальная установка требует конфиг OpenCode
     assert.equal(jsoncInstall.status, 0, jsoncInstall.stderr);
   });
 });
-
 test("устанавливает все компоненты в выбранных scope через --all", async () => {
   await withConfig(async (config) => {
     const project = path.join(config, "project");
@@ -150,13 +149,27 @@ test("устанавливает все компоненты в выбранны
       assert.ok(rows.some((line) => line.includes("глобально")), entry.id);
       assert.ok(rows.some((line) => line.includes("локально")), entry.id);
     }
+
+    const expectedIDs = [...catalog.skills, ...(catalog.components ?? [])]
+      .map((entry) => entry.id)
+      .sort();
+    const globalLock = JSON.parse(await readFile(path.join(config, "skill-lib.lock.json"), "utf8"));
+    const projectLock = JSON.parse(await readFile(path.join(project, "skill-lib.lock.json"), "utf8"));
+    assert.deepEqual(Object.keys(globalLock.packages).sort(), expectedIDs);
+    assert.deepEqual(Object.keys(projectLock.packages).sort(), expectedIDs);
+    assert.equal(globalLock.packages["domain-terms"].version, "1.0.0");
+    assert.match(globalLock.packages["domain-terms"].hashes.skillSha256, /^[a-f0-9]{64}$/);
+    assert.match(globalLock.packages["domain-terms"].hashes.pluginSha256, /^[a-f0-9]{64}$/);
+    assert.match(globalLock.packages["session-scope"].hashes.instructionSha256, /^[a-f0-9]{64}$/);
+    assert.match(globalLock.packages["agent-self-improvement"].hashes.pluginSha256, /^[a-f0-9]{64}$/);
+    assert.match(globalLock.packages["agent-self-improvement"].hashes.skillSha256, /^[a-f0-9]{64}$/);
   });
 });
 test("uninstall --all без установок завершается, а с ID отклоняется", async () => {
   await withConfig(async (config) => {
     const empty = invoke(config, "uninstall", "--all", "--global");
     assert.equal(empty.status, 0, empty.stderr);
-    assert.match(empty.stdout, /нет управляемых компонентов/);
+    assert.match(empty.stdout, /нет управляемых пакетов/);
 
     for (const command of ["install", "uninstall"]) {
       const mixed = invoke(config, command, "--all", "agent-self-reflection", "--global");
@@ -179,7 +192,11 @@ test("удаляет все управляемые глобальные комп
 
     const removed = invoke(config, "uninstall", "--all", "--global");
     assert.equal(removed.status, 0, removed.stderr);
-    assert.equal(invoke(config, "installed").stdout, "Скиллы skill-lib не установлены.\n");
+    assert.equal(invoke(config, "installed").stdout, "Пакеты skill-lib не установлены.\n");
+    assert.deepEqual(
+      JSON.parse(await readFile(path.join(config, "skill-lib.lock.json"), "utf8")).packages,
+      {},
+    );
     assert.equal(await exists(path.join(config, "skills", "agent-self-reflection")), false);
     assert.equal(await exists(path.join(config, "skills", "agent-self-improvement")), false);
     assert.equal(await exists(path.join(config, "plugins", "skill-lib-self-improvement.ts")), false);
@@ -263,7 +280,7 @@ test("устанавливает, обновляет и удаляет упра�
 
     const removed = invoke(config, "uninstall", "agent-self-reflection", "--global");
     assert.equal(removed.status, 0, removed.stderr);
-    assert.equal(invoke(config, "installed").stdout, "Скиллы skill-lib не установлены.\n");
+    assert.equal(invoke(config, "installed").stdout, "Пакеты skill-lib не установлены.\n");
   });
 });
 

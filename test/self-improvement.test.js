@@ -129,11 +129,20 @@ test("self-improvement устанавливается и удаляется об
     assert.match(await readFile(localPlugin, "utf8"), /skill-lib\.self-improvement/);
     assert.match(await readFile(localSkill, "utf8"), /Проверка каждого сообщения/);
 
+    const globalLock = JSON.parse(await readFile(path.join(config, "skill-lib.lock.json"), "utf8"));
+    const projectLock = JSON.parse(await readFile(path.join(project, "skill-lib.lock.json"), "utf8"));
+    assert.match(globalLock.packages["agent-self-improvement"].hashes.pluginSha256, /^[a-f0-9]{64}$/);
+    assert.match(projectLock.packages["agent-self-improvement"].hashes.skillSha256, /^[a-f0-9]{64}$/);
+
     const globalUninstall = invoke(config, project, "uninstall", "agent-self-improvement", "--global");
     assert.equal(globalUninstall.status, 0, globalUninstall.stderr);
     assert.match(globalUninstall.stdout, /^agent-self-improvement:/);
     assert.match(await readFile(localPlugin, "utf8"), /skill-lib\.self-improvement/);
     assert.match(await readFile(localSkill, "utf8"), /Проверка каждого сообщения/);
+    const updatedGlobalLock = JSON.parse(await readFile(path.join(config, "skill-lib.lock.json"), "utf8"));
+    const unchangedProjectLock = JSON.parse(await readFile(path.join(project, "skill-lib.lock.json"), "utf8"));
+    assert.equal(updatedGlobalLock.packages["agent-self-improvement"], undefined);
+    assert.ok(unchangedProjectLock.packages["agent-self-improvement"]);
   } finally {
     await rm(config, { recursive: true, force: true });
     await rm(project, { recursive: true, force: true });
