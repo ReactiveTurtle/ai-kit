@@ -29,12 +29,13 @@ npm run uninstall:cli
 
 Для разработки можно запускать CLI без глобальной установки: `node .\bin\skill-lib.js list`.
 
-Устанавливайте компонент по его ID; `--global` выбирает глобальную копию, без флага используется глобальная установка:
+Устанавливайте или удаляйте компонент по его ID, обязательно указав scope:
 
 ```powershell
 skill-lib install agent-self-improvement --local
 skill-lib install agent-self-improvement --global
 skill-lib uninstall agent-self-improvement --local
+skill-lib uninstall agent-self-improvement --global
 skill-lib update
 ```
 

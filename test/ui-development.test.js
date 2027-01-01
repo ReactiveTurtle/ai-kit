@@ -38,7 +38,7 @@ test("правила UI/MVC/MVVM управляются общей устано�
     const configPath = path.join(config, "opencode.json");
     await writeFile(configPath, JSON.stringify({ model: "test/model", instructions: ["team.md"] }));
 
-    const enabled = invoke(config, "install", "ui-development");
+    const enabled = invoke(config, "install", "ui-development", "--global");
     assert.equal(enabled.status, 0, enabled.stderr);
     let openCodeConfig = JSON.parse(await readFile(configPath, "utf8"));
     const uiPath = path.join(config, "skill-lib", "core", "ui-development.md").replaceAll(path.sep, "/");
@@ -49,7 +49,7 @@ test("правила UI/MVC/MVVM управляются общей устано�
     assert.match(uiRules, /Controller — UI-компонент/);
     assert.ok(openCodeConfig.instructions.includes(uiPath));
 
-    const disabled = invoke(config, "uninstall", "ui-development");
+    const disabled = invoke(config, "uninstall", "ui-development", "--global");
     assert.equal(disabled.status, 0, disabled.stderr);
     openCodeConfig = JSON.parse(await readFile(configPath, "utf8"));
     assert.deepEqual(openCodeConfig.instructions, ["team.md"]);

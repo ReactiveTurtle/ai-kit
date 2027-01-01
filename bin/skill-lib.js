@@ -51,11 +51,11 @@ function printHelp() {
 Использование:
   skill-lib list
   skill-lib installed
-  skill-lib install <id...> [--local|--global] [--force]
-  skill-lib uninstall <id...> [--local|--global] [--force]
+  skill-lib install <id...> (--local|--global) [--force]
+  skill-lib uninstall <id...> (--local|--global) [--force]
   skill-lib update [id...]
 
-По умолчанию компоненты устанавливаются глобально; --local выбирает текущий проект.
+Для install и uninstall обязательно укажи scope: --local или --global.
 Список доступных компонентов можно посмотреть командой 'skill-lib list'.
 `);
 }
@@ -699,7 +699,11 @@ async function run(args) {
   if (rest.includes("--local") && rest.includes("--global")) {
     throw new Error("Выбери только один scope: --local или --global.");
   }
-  const global = !rest.includes("--local");
+  if ((command === "install" || command === "uninstall")
+    && !rest.includes("--local") && !rest.includes("--global")) {
+    throw new Error(`Для команды ${command} обязательно укажи scope: --local или --global.`);
+  }
+  const global = rest.includes("--global");
   const positional = rest.filter((value) => !["--force", "--global", "--local"].includes(value));
   const catalog = await loadCatalog();
 

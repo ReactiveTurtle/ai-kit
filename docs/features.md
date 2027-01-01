@@ -4,12 +4,12 @@
 
 ```sh
 skill-lib list
-skill-lib install <id> [--local|--global]
-skill-lib uninstall <id> [--local|--global]
+skill-lib install <id> (--local|--global)
+skill-lib uninstall <id> (--local|--global)
 skill-lib update [id...]
 ```
 
-Без scope используется глобальная установка; `--local` выбирает текущий проект. Глобальные и проектные копии независимы. `skill-lib update` обновляет все зарегистрированные установки, если ID не указан.
+Для `install` и `uninstall` обязательно указывать один scope: `--local` для текущего проекта или `--global` для глобальной установки. Значения по умолчанию нет. Глобальные и проектные копии независимы. `skill-lib update` обновляет все зарегистрированные установки, если ID не указан.
 
 Флаг `--all` не поддерживается: компоненты устанавливаются только явно по ID.
 
