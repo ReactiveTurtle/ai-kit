@@ -625,6 +625,13 @@ function installRecordKey(entry, global, projectRoot = process.cwd()) {
   return global ? entry.id : `project:${path.resolve(projectRoot)}:${entry.id}`;
 }
 
+function componentPluginDestination(entry, global, projectRoot = process.cwd()) {
+  const pluginDirectory = global
+    ? path.join(configRoot(), "plugins")
+    : path.join(projectRoot, ".opencode", "plugins");
+  return path.join(pluginDirectory, `skill-lib-${entry.id}.ts`);
+}
+
 async function installEntry(entry, state, force, global, projectRoot = process.cwd()) {
   const source = sourcePath(entry);
   await assertSkillDirectory(source, entry.id);
@@ -632,6 +639,14 @@ async function installEntry(entry, state, force, global, projectRoot = process.c
   const key = installRecordKey(entry, global, projectRoot);
   const previous = state.installed[key];
   const targetExists = await exists(destination);
+  const sourceHash = await directoryHash(source);
+  const pluginSource = entry.pluginPath ? sourcePath({ id: entry.id, path: entry.pluginPath }) : undefined;
+  const pluginDestination = pluginSource ? componentPluginDestination(entry, global, projectRoot) : undefined;
+  const pluginSourceHash = pluginSource ? await fileHash(pluginSource) : undefined;
+  const pluginExists = pluginDestination ? await exists(pluginDestination) : false;
+  const itemLabel = pluginDestination ? "компонент" : "скилл";
+  const capitalizedItemLabel = pluginDestination ? "Компонент" : "Скилл";
+  let installPlugin = Boolean(pluginDestination && !pluginExists);
 
   if (targetExists && !previous && !await isEmptyDirectory(destination)) {
     throw new Error(`Скилл уже существует и не управляется skill-lib: ${destination}`);
@@ -640,31 +655,71 @@ async function installEntry(entry, state, force, global, projectRoot = process.c
     throw new Error(`Управляемый скилл отсутствует на диске: ${destination}. Удаляй запись о нём из файла состояния вручную, только если это сделано намеренно.`);
   }
 
+  if (pluginDestination && previous?.pluginPath) {
+    if (previous.pluginPath !== pluginDestination) {
+      throw new Error(`Путь управляемого плагина ${entry.id} отличается от ожидаемого: ${previous.pluginPath}`);
+    }
+    if (!pluginExists) {
+      throw new Error(`Управляемый плагин отсутствует: ${pluginDestination}`);
+    }
+    const currentPluginHash = await fileHash(pluginDestination);
+    if (currentPluginHash !== previous.pluginSha256 && !force) {
+      throw new Error(`В плагине ${entry.id} обнаружены локальные изменения; перезапись отменена. Повтори команду с --force только если согласен их перезаписать.`);
+    }
+    installPlugin = currentPluginHash !== pluginSourceHash;
+  } else if (pluginExists && await fileHash(pluginDestination) !== pluginSourceHash) {
+    throw new Error(`Плагин уже существует и не управляется skill-lib: ${pluginDestination}`);
+  }
+
   if (previous) {
     const currentHash = await directoryHash(destination);
     if (currentHash !== previous.sha256 && !force) {
       throw new Error(`В скилле ${entry.id} обнаружены локальные изменения; перезапись отменена. Проверь файлы или повтори команду с флагом --force.`);
     }
-    const sourceHash = await directoryHash(source);
-    if (currentHash === sourceHash) {
-      state.installed[key] = { id: entry.id, version: entry.version, sha256: sourceHash, destination, global, projectRoot: path.resolve(projectRoot) };
+    if (currentHash === sourceHash && !installPlugin) {
+      state.installed[key] = {
+        id: entry.id,
+        version: entry.version,
+        sha256: sourceHash,
+        destination,
+        global,
+        projectRoot: path.resolve(projectRoot),
+        ...(pluginDestination ? { pluginPath: pluginDestination, pluginSha256: pluginSourceHash } : {}),
+      };
       await saveState(state);
-      console.log(`Скилл ${entry.id} уже актуален.`);
+      console.log(`${capitalizedItemLabel} ${entry.id} уже актуален.`);
       return;
     }
-    await replaceDirectory(source, destination);
-    state.installed[key] = { id: entry.id, version: entry.version, sha256: sourceHash, destination, global, projectRoot: path.resolve(projectRoot) };
+    if (currentHash !== sourceHash) await replaceDirectory(source, destination);
+    if (installPlugin) await replaceFile(pluginSource, pluginDestination);
+    state.installed[key] = {
+      id: entry.id,
+      version: entry.version,
+      sha256: sourceHash,
+      destination,
+      global,
+      projectRoot: path.resolve(projectRoot),
+      ...(pluginDestination ? { pluginPath: pluginDestination, pluginSha256: pluginSourceHash } : {}),
+    };
     await saveState(state);
-    console.log(`Скилл ${entry.id} обновлён до версии ${entry.version}.`);
+    console.log(`${capitalizedItemLabel} ${entry.id} обновлён до версии ${entry.version}.`);
     return;
   }
 
   await mkdir(path.dirname(destination), { recursive: true });
-  const sourceHash = await directoryHash(source);
   await replaceDirectory(source, destination);
-  state.installed[key] = { id: entry.id, version: entry.version, sha256: sourceHash, destination, global, projectRoot: path.resolve(projectRoot) };
+  if (installPlugin) await replaceFile(pluginSource, pluginDestination);
+  state.installed[key] = {
+    id: entry.id,
+    version: entry.version,
+    sha256: sourceHash,
+    destination,
+    global,
+    projectRoot: path.resolve(projectRoot),
+    ...(pluginDestination ? { pluginPath: pluginDestination, pluginSha256: pluginSourceHash } : {}),
+  };
   await saveState(state);
-  console.log(`Установлен скилл ${entry.id}, версия ${entry.version}.`);
+  console.log(`Установлен ${itemLabel} ${entry.id}, версия ${entry.version}.`);
 }
 
 async function removeEntry(entry, state, force, global, projectRoot = process.cwd()) {
@@ -672,15 +727,24 @@ async function removeEntry(entry, state, force, global, projectRoot = process.cw
   const previous = state.installed[key];
   if (!previous) throw new Error(`Скилл ${entry.id} не управляется skill-lib.`);
   const destination = previous.destination ?? path.join(global ? skillsRoot() : projectSkillsRoot(projectRoot), entry.id);
+  const expectedPluginDestination = entry.pluginPath ? componentPluginDestination(entry, global, projectRoot) : undefined;
+  if (previous.pluginPath && previous.pluginPath !== expectedPluginDestination) {
+    throw new Error(`Путь управляемого плагина ${entry.id} отличается от ожидаемого: ${previous.pluginPath}`);
+  }
   await assertSkillDirectory(destination, entry.id);
   const currentHash = await directoryHash(destination);
   if (currentHash !== previous.sha256 && !force) {
     throw new Error(`В скилле ${entry.id} обнаружены локальные изменения; удаление отменено. Проверь файлы или повтори команду с флагом --force.`);
   }
+  if (previous.pluginPath && await exists(previous.pluginPath)
+    && await fileHash(previous.pluginPath) !== previous.pluginSha256 && !force) {
+    throw new Error(`В плагине ${entry.id} обнаружены локальные изменения; удаление отменено. Повтори команду с --force только если согласен их удалить.`);
+  }
+  if (previous.pluginPath) await rm(previous.pluginPath, { force: true });
   await rm(destination, { recursive: true });
   delete state.installed[key];
   await saveState(state);
-  console.log(`Скилл ${entry.id} удалён.`);
+  console.log(`${entry.pluginPath ? "Компонент" : "Скилл"} ${entry.id} удалён.`);
 }
 
 async function run(args) {

@@ -34,12 +34,13 @@ npm run uninstall:cli
 ```powershell
 skill-lib install agent-self-improvement --local
 skill-lib install agent-self-improvement --global
+skill-lib install domain-terms --global
 skill-lib uninstall agent-self-improvement --local
 skill-lib uninstall agent-self-improvement --global
 skill-lib update
 ```
 
-`agent-self-improvement` — обычный компонент каталога: его установка включает skill и plugin вместе.
+`agent-self-improvement` и `domain-terms` — обычные смешанные компоненты каталога: установка включает skill и plugin вместе.
 
 ## Безопасность
 
