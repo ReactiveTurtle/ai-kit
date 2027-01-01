@@ -9,6 +9,7 @@ import {
   readdir,
   rename,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
@@ -519,6 +520,27 @@ async function exists(target) {
   }
 }
 
+async function assertLocalOpenCodeConfig(projectRoot = process.cwd()) {
+  const resolvedProjectRoot = path.resolve(projectRoot);
+  const configPaths = [
+    path.join(resolvedProjectRoot, "opencode.json"),
+    path.join(resolvedProjectRoot, "opencode.jsonc"),
+    path.join(resolvedProjectRoot, ".opencode", "opencode.json"),
+    path.join(resolvedProjectRoot, ".opencode", "opencode.jsonc"),
+  ];
+  for (const configPath of configPaths) {
+    try {
+      if ((await stat(configPath)).isFile()) return configPath;
+    } catch (error) {
+      if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+    }
+  }
+  throw new Error(
+    `Для локальной установки в проекте ${resolvedProjectRoot} нужен конфиг OpenCode: `
+    + `opencode.json или opencode.jsonc в корне проекта либо в каталоге .opencode.`,
+  );
+}
+
 async function isEmptyDirectory(target) {
   try {
     const stat = await lstat(target);
@@ -918,6 +940,7 @@ async function run(args) {
   if (command === "installed") return showInstalled(state, catalog);
 
   if (command === "install") {
+    if (!global) await assertLocalOpenCodeConfig();
     const selected = usesAll ? availableEntries(catalog) : selectEntries(catalog, positional);
     const errors = [];
     for (const entry of selected) {

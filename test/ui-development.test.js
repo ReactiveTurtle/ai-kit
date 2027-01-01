@@ -60,6 +60,7 @@ test("инструкция UI устанавливается локально в
   await withConfig(async (config) => {
     const project = await mkdtemp(path.join(os.tmpdir(), "skill-lib-ui-project-"));
     try {
+    await writeFile(path.join(project, "opencode.json"), "{}\n");
       const installed = invokeAt(config, project, "install", "ui-development", "--local");
       assert.equal(installed.status, 0, installed.stderr);
       const configPath = path.join(project, ".opencode", "opencode.json");

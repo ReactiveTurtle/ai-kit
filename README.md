@@ -45,7 +45,7 @@ skill-lib update
 ```
 
 `agent-self-improvement` и `domain-terms` — обычные смешанные компоненты каталога: установка включает skill и plugin вместе.
-`install --all` и `uninstall --all` действуют только в выбранном scope; `--local` относится к текущему проекту. Флаг `--all` нельзя указывать вместе с ID.
+`install --all` и `uninstall --all` действуют только в выбранном scope; `--local` относится к текущему проекту и требует существующий `opencode.json` или `opencode.jsonc` в корне проекта либо в `.opencode/`. Флаг `--all` нельзя указывать вместе с ID.
 
 ## Безопасность
 

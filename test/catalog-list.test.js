@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -62,6 +62,7 @@ test("list показывает все области установки ком�
   await withContext(async (config, project) => {
     const globalInstall = invoke(config, project, "install", "agent-self-reflection", "--global");
     assert.equal(globalInstall.status, 0, globalInstall.stderr);
+    await writeFile(path.join(project, "opencode.json"), "{}\n");
     const localInstall = invoke(config, project, "install", "agent-self-reflection", "--local");
     assert.equal(localInstall.status, 0, localInstall.stderr);
 

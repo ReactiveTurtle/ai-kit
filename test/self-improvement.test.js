@@ -106,6 +106,7 @@ test("self-improvement устанавливается и удаляется об
   const config = await mkdtemp(path.join(os.tmpdir(), "skill-lib-self-config-"));
   const project = await mkdtemp(path.join(os.tmpdir(), "skill-lib-self-project-"));
   try {
+    await writeFile(path.join(project, "opencode.json"), "{}\n");
     const globalInstall = invoke(config, project, "install", "agent-self-improvement", "--global");
     assert.equal(globalInstall.status, 0, globalInstall.stderr);
     assert.match(globalInstall.stdout, /^agent-self-improvement:/);

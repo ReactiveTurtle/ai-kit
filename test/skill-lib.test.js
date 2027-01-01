@@ -101,10 +101,40 @@ test("распознаёт инструкцию, подключённую нап
     assert.deepEqual(updatedConfig.instructions, []);
   });
 });
+test("локальная установка требует конфиг OpenCode в текущем проекте", async () => {
+  await withConfig(async (config) => {
+    const projectWithoutConfig = path.join(config, "project-without-config");
+    await mkdir(projectWithoutConfig, { recursive: true });
+
+    const rejected = invokeAt(config, projectWithoutConfig, "install", "agent-self-reflection", "--local");
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.stderr, /нужен конфиг OpenCode/);
+    assert.equal(await exists(path.join(projectWithoutConfig, ".opencode")), false);
+
+    await writeFile(path.join(projectWithoutConfig, "opencode.json"), "{}\n");
+    const rootConfigInstall = invokeAt(config, projectWithoutConfig, "install", "agent-self-reflection", "--local");
+    assert.equal(rootConfigInstall.status, 0, rootConfigInstall.stderr);
+
+    const hiddenConfigProject = path.join(config, "project-with-hidden-config");
+    const hiddenConfigDirectory = path.join(hiddenConfigProject, ".opencode");
+    await mkdir(hiddenConfigDirectory, { recursive: true });
+    await writeFile(path.join(hiddenConfigDirectory, "opencode.json"), "{}\n");
+    const hiddenConfigInstall = invokeAt(config, hiddenConfigProject, "install", "agent-self-reflection", "--local");
+    assert.equal(hiddenConfigInstall.status, 0, hiddenConfigInstall.stderr);
+
+    const jsoncProject = path.join(config, "project-with-jsonc-config");
+    await mkdir(jsoncProject, { recursive: true });
+    await writeFile(path.join(jsoncProject, "opencode.jsonc"), "{\n}\n");
+    const jsoncInstall = invokeAt(config, jsoncProject, "install", "agent-self-reflection", "--local");
+    assert.equal(jsoncInstall.status, 0, jsoncInstall.stderr);
+  });
+});
+
 test("устанавливает все компоненты в выбранных scope через --all", async () => {
   await withConfig(async (config) => {
     const project = path.join(config, "project");
     await mkdir(project, { recursive: true });
+    await writeFile(path.join(project, "opencode.json"), "{}\n");
 
     const globalInstall = invoke(config, "install", "--all", "--global");
     assert.equal(globalInstall.status, 0, globalInstall.stderr);
@@ -163,6 +193,9 @@ test("локальный --all удаляет компоненты только 
     const secondProject = path.join(config, "second-project");
     await mkdir(firstProject, { recursive: true });
     await mkdir(secondProject, { recursive: true });
+    await writeFile(path.join(firstProject, "opencode.json"), "{}\n");
+    await mkdir(path.join(secondProject, ".opencode"), { recursive: true });
+    await writeFile(path.join(secondProject, ".opencode", "opencode.json"), "{}\n");
 
     const firstInstall = invokeAt(config, firstProject, "install", "agent-self-reflection", "session-scope", "--local");
     assert.equal(firstInstall.status, 0, firstInstall.stderr);

@@ -106,6 +106,7 @@ test("domain-terms устанавливается и удаляется вмес
   const config = await mkdtemp(path.join(os.tmpdir(), "skill-lib-domain-config-"));
   const project = await mkdtemp(path.join(os.tmpdir(), "skill-lib-domain-project-"));
   try {
+    await writeFile(path.join(project, "opencode.json"), "{}\n");
     const installed = invoke(config, project, "install", "domain-terms", "--local");
     assert.equal(installed.status, 0, installed.stderr);
 
