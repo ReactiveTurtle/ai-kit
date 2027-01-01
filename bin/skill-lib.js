@@ -593,32 +593,143 @@ async function runComponentScript(entry, action, operations) {
 
 async function showCatalog(catalog) {
   const state = await loadState();
+  const skillEntryIDs = new Set(catalog.skills.map((skillEntry) => skillEntry.id));
+  const rows = [];
   for (const entry of availableEntries(catalog)) {
-    const installed = Object.values(state.installed).some((record) => (record.id ?? "") === entry.id)
-      || Object.values(state.components ?? {}).some((record) => record.id === entry.id)
-      || (entry.id === selfImprovementSkillID && Object.keys(state.selfImprovement ?? {}).length > 0);
-    console.log(`${entry.id}\t${entry.version}\t${installed ? "установлен" : "не установлен"}\t${entry.description}`);
+    const scopes = await installedScopes(entry, state);
+    rows.push({
+      cells: [
+        entry.id,
+        entryTypeLabels(entry, skillEntryIDs.has(entry.id)),
+        entry.version,
+        scopes.length ? `включён · ${scopes.join(", ")}` : "выключен",
+        entry.description,
+      ],
+      enabled: scopes.length > 0,
+    });
   }
+  printTable(["ID", "Тип", "Версия", "Статус", "Описание"], rows, 3, {
+    1: {
+      "правило": "\u001b[36m",
+      "плагин": "\u001b[35m",
+      "скилл": "\u001b[32m",
+    },
+  });
 }
 
-async function showInstalled(state) {
-  const entries = Object.entries(state.installed).map(([key, record]) => [
-    record.id ?? key,
-    `${record.global === false ? "проект" : "глобально"}\t${record.version}`,
-  ]);
+function entryTypeLabels(entry, isSkillEntry) {
+  const types = [];
+  if (entry.kind === "instruction" || entry.kind === "rule") types.push("правило");
+  if (entry.kind === "plugin" || entry.pluginPath) types.push("плагин");
+  if (isSkillEntry || entry.kind === "skill") types.push("скилл");
+  return types.join(", ") || "компонент";
+}
+
+async function showInstalled(state, catalog) {
+  const entriesByID = new Map(availableEntries(catalog).map((entry) => [entry.id, entry]));
+  const rows = [];
+  for (const [key, record] of Object.entries(state.installed)) {
+    const id = record.id ?? key;
+    rows.push([id, record.global === false ? "локально" : "глобально", record.version ?? entriesByID.get(id)?.version ?? "—"]);
+  }
   for (const record of Object.values(state.components ?? {})) {
-    entries.push([record.id, record.global ? "глобально" : "проект"]);
+    rows.push([record.id, record.global ? "глобально" : "локально", record.version ?? entriesByID.get(record.id)?.version ?? "—"]);
   }
   for (const record of Object.values(state.selfImprovement ?? {})) {
-    entries.push([selfImprovementSkillID, record.global ? "глобально" : "проект"]);
+    rows.push([selfImprovementSkillID, record.global ? "глобально" : "локально", entriesByID.get(selfImprovementSkillID)?.version ?? "—"]);
   }
-  if (entries.length === 0) {
+  if (rows.length === 0) {
     console.log("Скиллы skill-lib не установлены.");
     return;
   }
-  for (const [id, scope] of entries.sort(([left], [right]) => left.localeCompare(right))) {
-    console.log(`${id}\t${scope}`);
+  rows.sort(([leftID, leftScope], [rightID, rightScope]) =>
+    leftID.localeCompare(rightID) || leftScope.localeCompare(rightScope));
+  printTable(["ID", "Область", "Версия"], rows.map((cells) => ({ cells })));
+}
+
+async function installedScopes(entry, state) {
+  const { id } = entry;
+  const scopes = new Set();
+  for (const [key, record] of Object.entries(state.installed)) {
+    if ((record.id ?? key) === id) scopes.add(record.global === false ? "локально" : "глобально");
   }
+  for (const record of Object.values(state.components ?? {})) {
+    if (record.id === id) scopes.add(record.global ? "глобально" : "локально");
+  }
+  if (id === selfImprovementSkillID) {
+    for (const record of Object.values(state.selfImprovement ?? {})) {
+      scopes.add(record.global ? "глобально" : "локально");
+    }
+  }
+  if (entry.kind === "instruction") {
+    const globalDirectory = configRoot();
+    const projectDirectory = path.join(process.cwd(), ".opencode");
+    const instructionScopes = [
+      ["глобально", globalDirectory],
+      ["локально", projectDirectory],
+    ];
+    for (const [scope, configDirectory] of instructionScopes) {
+      const instructionPath = path.join(configDirectory, "skill-lib", "core", path.basename(sourcePath(entry)));
+      const configPath = path.join(configDirectory, "opencode.json");
+      if (await exists(instructionPath) && await configReferencesInstruction(configPath, instructionPath)) {
+        scopes.add(scope);
+      }
+    }
+  }
+  return [...scopes].sort();
+}
+
+async function configReferencesInstruction(configPath, instructionPath) {
+  let config;
+  try {
+    config = JSON.parse(await readFile(configPath, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    return false;
+  }
+  if (!Array.isArray(config.instructions)) return false;
+  const expectedPath = path.resolve(instructionPath).toLowerCase();
+  return config.instructions.some((configuredPath) => {
+    if (typeof configuredPath !== "string") return false;
+    return path.resolve(path.dirname(configPath), configuredPath).toLowerCase() === expectedPath;
+  });
+}
+
+function printTable(headers, rows, statusColumn = -1, coloredColumns = {}) {
+  const widths = headers.map((header, index) =>
+    Math.max(header.length, ...rows.map((row) => row.cells[index].length)));
+  const separator = `+${widths.map((width) => "-".repeat(width + 2)).join("+")}+`;
+  const printRow = (cells, enabled) => {
+    const colorEnabled = isColorEnabled();
+    const formatted = cells.map((cell, index) => {
+      const padding = " ".repeat(widths[index] - cell.length);
+      if (!colorEnabled) return ` ${cell}${padding} `;
+      if (index === statusColumn && typeof enabled === "boolean") {
+        const statusColor = enabled ? "\u001b[32m" : "\u001b[31m";
+        return ` ${statusColor}${cell}\u001b[0m${padding} `;
+      }
+      const typeColors = coloredColumns[index];
+      if (!typeColors) return ` ${cell}${padding} `;
+      const coloredCell = cell.split(", ").map((typeLabel) => {
+        const typeColor = typeColors[typeLabel];
+        return typeColor ? `${typeColor}${typeLabel}\u001b[0m` : typeLabel;
+      }).join(", ");
+      return ` ${coloredCell}${padding} `;
+    });
+    console.log(`|${formatted.join("|")}|`);
+  };
+
+  console.log(separator);
+  printRow(headers);
+  console.log(separator);
+  for (const row of rows) printRow(row.cells, row.enabled);
+  console.log(separator);
+}
+
+function isColorEnabled() {
+  if (Object.hasOwn(process.env, "NO_COLOR")) return false;
+  if (process.env.FORCE_COLOR && process.env.FORCE_COLOR !== "0") return true;
+  return Boolean(process.stdout.isTTY) && process.env.TERM !== "dumb";
 }
 
 function installRecordKey(entry, global, projectRoot = process.cwd()) {
@@ -773,7 +884,7 @@ async function run(args) {
 
   if (command === "list") return showCatalog(catalog);
   const state = await loadState();
-  if (command === "installed") return showInstalled(state);
+  if (command === "installed") return showInstalled(state, catalog);
 
   if (command === "install") {
     const selected = selectEntries(catalog, positional);
