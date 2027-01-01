@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -78,5 +78,28 @@ test("list показывает все области установки ком�
     assert.equal(installedRows.length, 2);
     assert.match(installedRows[0], /глобально/);
     assert.match(installedRows[1], /локально/);
+  });
+});
+
+test("list не показывает локальные установки из других проектов", async () => {
+  await withContext(async (config, project) => {
+    const otherProject = path.join(project, "other-project");
+    await mkdir(otherProject, { recursive: true });
+    await writeFile(path.join(otherProject, "opencode.json"), "{}\n");
+
+    const installed = invoke(config, otherProject, "install", "agent-self-reflection", "--local");
+    assert.equal(installed.status, 0, installed.stderr);
+
+    const currentProjectList = invoke(config, project, "list");
+    assert.equal(currentProjectList.status, 0, currentProjectList.stderr);
+    const currentProjectRow = currentProjectList.stdout.split("\n")
+      .find((line) => line.includes("| agent-self-reflection"));
+    assert.match(currentProjectRow, /выключен/);
+
+    const otherProjectList = invoke(config, otherProject, "list");
+    assert.equal(otherProjectList.status, 0, otherProjectList.stderr);
+    const otherProjectRow = otherProjectList.stdout.split("\n")
+      .find((line) => line.includes("| agent-self-reflection"));
+    assert.match(otherProjectRow, /включён · локально/);
   });
 });

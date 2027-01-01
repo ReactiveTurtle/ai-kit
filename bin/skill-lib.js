@@ -698,24 +698,20 @@ async function showInstalled(state, catalog) {
 
 async function installedScopes(entry, state) {
   const { id } = entry;
+  const projectRoot = path.resolve(process.cwd());
   const scopes = new Set();
-  for (const [key, record] of Object.entries(state.installed)) {
-    if ((record.id ?? key) === id) scopes.add(record.global === false ? "локально" : "глобально");
-  }
-  for (const record of Object.values(state.components ?? {})) {
-    if (record.id === id) scopes.add(record.global ? "глобально" : "локально");
-  }
+  if (state.installed[installRecordKey(entry, true, projectRoot)]) scopes.add("глобально");
+  if (state.installed[installRecordKey(entry, false, projectRoot)]) scopes.add("локально");
+  if (state.components?.[`global:${id}`]) scopes.add("глобально");
+  if (state.components?.[`project:${projectRoot}:${id}`]) scopes.add("локально");
   if (id === selfImprovementSkillID) {
-    for (const record of Object.values(state.selfImprovement ?? {})) {
-      scopes.add(record.global ? "глобально" : "локально");
-    }
+    if (state.selfImprovement?.global) scopes.add("глобально");
+    if (state.selfImprovement?.[`project:${projectRoot}`]) scopes.add("локально");
   }
   if (entry.kind === "instruction") {
-    const globalDirectory = configRoot();
-    const projectDirectory = path.join(process.cwd(), ".opencode");
     const instructionScopes = [
-      ["глобально", globalDirectory],
-      ["локально", projectDirectory],
+      ["глобально", configRoot()],
+      ["локально", path.join(projectRoot, ".opencode")],
     ];
     for (const [scope, configDirectory] of instructionScopes) {
       const instructionPath = path.join(configDirectory, "skill-lib", "core", path.basename(sourcePath(entry)));
