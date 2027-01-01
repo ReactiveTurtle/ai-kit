@@ -35,12 +35,17 @@ npm run uninstall:cli
 skill-lib install agent-self-improvement --local
 skill-lib install agent-self-improvement --global
 skill-lib install domain-terms --global
+skill-lib install --all --local
+skill-lib install --all --global
 skill-lib uninstall agent-self-improvement --local
 skill-lib uninstall agent-self-improvement --global
+skill-lib uninstall --all --local
+skill-lib uninstall --all --global
 skill-lib update
 ```
 
 `agent-self-improvement` и `domain-terms` — обычные смешанные компоненты каталога: установка включает skill и plugin вместе.
+`install --all` и `uninstall --all` действуют только в выбранном scope; `--local` относится к текущему проекту. Флаг `--all` нельзя указывать вместе с ID.
 
 ## Безопасность
 

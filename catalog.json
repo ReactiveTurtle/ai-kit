@@ -77,7 +77,7 @@
     {
       "id": "ui-development",
       "version": "1.0.0",
-      "description": "??????? ?????????? UI, MVC ? MVVM.",
+      "description": "Правила разработки UI, MVC и MVVM.",
       "kind": "instruction",
       "path": "core/ui-development.md"
     }
